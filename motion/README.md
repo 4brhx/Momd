@@ -1,16 +1,16 @@
 # IB Store — Promo Reel (Motion Graphics)
 
-إعلان موشن جرافيك عمودي (1080×1920، 30fps) لموقع **[ibstore.online](https://www.ibstore.online)**،
+إعلان موشن جرافيك عمودي (1080×1920، 60fps) لموقع **[ibstore.online](https://www.ibstore.online)**،
 مبني على نفس ألوان وخطوط وواجهة الموقع، ومركّز على نتفلكس، ومتزامن كلمة بكلمة مع التعليق الصوتي.
 
-A vertical (9:16) motion-graphics reel for IB Store, built from the site's own design
+A vertical (9:16, 60 fps) motion-graphics reel for IB Store, built from the site's own design
 tokens, fonts and product images, with the Netflix offer as the hero, synced word-by-word
 to the supplied voice-over.
 
 ## Output
 
-`dist/ibstore_reel.mp4` — H.264 High / AAC 256k, 1080×1920, 30 fps, BT.709, ~39 s,
-loudness −12.5 LUFS (true peak ≤ −1 dBTP), real motion blur (4 sub-frames, 180° shutter).
+`dist/ibstore_reel.mp4` — H.264 High / AAC 256k, 1080×1920, 60 fps, BT.709, ~39 s,
+loudness −12.5 LUFS (true peak ≤ −1 dBTP), real motion blur (3 sub-frames per frame, 180° shutter).
 
 ## How it is made
 
@@ -53,6 +53,6 @@ time; `index.html?t=12.5` freezes a frame).
 | 15.0 | وإذا صار عندك سؤال… فريقنا موجود | Support chat, typing indicator, reply, "بأسرع وقت" |
 | 19.9 | وعروضنا مو بس للتطبيقات | Store category tabs |
 | 21.5 | بلايستيشن، Xbox، ألعاب Steam، أونلاين وأوفلاين | Dark: PS Plus / Game Pass / Steam cards, online ↔ offline toggle |
-| 26.1 | يعني كل اشتراكاتك بمكان واحد وبأسعار تنافسية | Apps fly into the phone, real price tags pop |
-| 29.5 | موقع IB Store هو الحل الحقيقي… | Zoom into the logo, wordmark, "الحل الحقيقي" |
-| 33.9 | زور موقعنا والرابط موجود بالبايو | URL typed, "الرابط بالبايو ↑", end card with Netflix highlighted |
+| 26.1 | يعني كل اشتراكاتك بمكان واحد وبأسعار تنافسية | Apps glide into the phone, real price tags appear |
+| 29.2 | موقع IB Store هو الحل الحقيقي… | Mirror of the opening: one camera push into the store's header logo, then "IB Store" and "الحل الحقيقي" (ink highlight) |
+| 33.9 | زور موقعنا والرابط موجود بالبايو | Calm end card: the link as clean text with a drawn underline, "الرابط بالبايو ↑", one soft light pass over the logo |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Full pipeline: cues -> sound design mix -> loudness -> frames (4 sub-frames,
-# 180° shutter motion blur) -> H.264/AAC MP4 (1080x1920, 30 fps, BT.709).
+# Full pipeline: cues -> sound design mix -> loudness -> frames (3 sub-frames per frame,
+# 180° shutter motion blur) -> H.264/AAC MP4 (1080x1920, 60 fps, BT.709).
 #
 #   bash tools/build.sh [frames_dir] [out.mp4]
 #
@@ -10,8 +10,8 @@ cd "$(dirname "$0")/.."
 FRAMES="${1:-frames}"
 OUT="${2:-out/ibstore_reel.mp4}"
 PY="${PYTHON:-python3}"
-FPS=30
-SUB=4
+FPS=60
+SUB=3
 mkdir -p out "$FRAMES"
 
 echo "== 1/5 sound cues"
@@ -37,7 +37,7 @@ ffmpeg -hide_banner -loglevel error -stats -y \
   -framerate $((FPS * SUB)) -i "$FRAMES/%06d.jpg" -i out/mix.wav \
   -filter_complex "[0:v]tmix=frames=$SUB,select='eq(mod(n\,$SUB)\,$((SUB - 1)))',setpts=N/$FPS/TB,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]" \
   -map "[v]" -map 1:a -r $FPS \
-  -c:v libx264 -preset slow -crf 17 -maxrate 20M -bufsize 40M -profile:v high -level 4.2 -tune animation \
+  -c:v libx264 -preset slow -crf 17 -maxrate 28M -bufsize 56M -profile:v high -level 4.2 -tune animation \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
   -c:a aac -b:a 256k -ar 48000 -ac 2 \
   -movflags +faststart -shortest "$OUT"

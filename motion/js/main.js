@@ -246,7 +246,7 @@ SATS.forEach(o => {
   const inner = o.n ? `<img src="assets/logos/${o.n}.png">` :
     `<div style="position:absolute;inset:0;border-radius:22%;background:#58CC02;display:flex;align-items:center;justify-content:center;font:58px var(--fl);color:#fff;letter-spacing:-1px">duolingo</div>`;
   const d = el(`<div class="tile" style="left:${o.x - o.s / 2}px;top:${o.y - o.s / 2}px;width:${o.s}px;height:${o.s}px">${inner}<div class="lbl">${o.label}</div></div>`, $('#s3-sats'));
-  tl.fromTo(d, { x: o.from[0], y: o.from[1], rotation: o.rot * 4, scale: 0.6, opacity: 0 },
+  tl.fromTo(d, { x: o.from[0], y: o.from[1], rotation: o.rot * 2, scale: 0.75, opacity: 0 },
     { x: 0, y: 0, rotation: o.rot, scale: 1, opacity: 1, duration: 0.75, ease: 'expo.out' }, o.t - 0.06);
   tl.to(d, { y: -18, duration: 1.2, ease: 'sine.inOut', yoyo: true, repeat: 1 }, o.t + 0.7);
   sfx(o.t - 0.06, 'whoosh', 0.55);
@@ -261,7 +261,7 @@ sfx(7.06, 'whoosh', 0.9);
 /* ============================================ S4 — all the apps (7.16–9.54) */
 show('#s4', 7.14, 9.95);
 const WALL = ['netflix', 'shahid', 'youtube', 'tv', 'crunchyroll', 'amazon_prime_video', 'capcut', 'canva', 'adobe_creative_cloud', 'picsart',
-  'chatgpt', 'google_al', 'perplexity', 'claude', 'courseraplus', 'freepik_premium', 'trading_view', 'envato_elements', 'nord', 'autodesk_all_apps',
+  'chatgpt', 'google_al', 'perplexity', 'courseraplus', 'freepik_premium', 'trading_view', 'envato_elements', 'nord', 'autodesk_all_apps',
   'playstation_plus', 'xbox_game_pass', '@duo'];
 const COLS = 7, ROWS = 11, PITCH = 234, TS = 200;
 const cols = [];
@@ -285,7 +285,7 @@ const SPEED = [58, -46, 38, 0, -38, 46, -58];
 hooks.push(t => { if (t < 7 || t > 10) return; cols.forEach((c, i) => { c.style.translate = `0 ${(t - 8.3) * SPEED[i]}px`; }); });
 tl.fromTo('#wall', { scale: 0.42, opacity: 0 }, { scale: 1.02, opacity: 1, duration: 1.1, ease: 'expo.out' }, 7.14);
 tl.to('#wall', { scale: 1.1, duration: 1.12, ease: 'none' }, 8.25);
-tl.fromTo('#wall .tile', { scale: 0.2 }, { scale: 1, duration: 0.7, ease: 'back.out(1.5)', stagger: { each: 0.004, from: 'center' } }, 7.16);
+tl.fromTo('#wall .tile', { scale: 0.2 }, { scale: 1, duration: 0.7, ease: 'back.out(1.25)', stagger: { each: 0.004, from: 'center' } }, 7.16);
 tl.fromTo('#s4-fade', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 7.2);
 // the Netflix hero collapses into this front tile (continuity from S3)
 const s4nf = el(`<div class="tile" id="s4nf" style="left:380px;top:470px;width:320px;height:320px;box-shadow:0 0 0 9px #E50914,0 50px 100px -16px rgba(229,9,20,.6)"><img src="assets/logos/netflix_hd.png" style="max-height:66%"></div>`, $('#s4'));
@@ -338,10 +338,10 @@ $('#sheet').innerHTML = `
 gsap.set('#sheet', { transformPerspective: 2200, transformOrigin: '50% 30%' });
 tl.fromTo('#sheet', { y: 1500, rotationX: 18, scale: 0.9 }, { y: 0, rotationX: 0, scale: 1, duration: 0.9, ease: 'expo.out' }, 9.44);
 sfx(9.46, 'whoosh', 0.7);
-tl.fromTo('#shImg img', { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, ease: 'back.out(1.6)' }, 9.6);
-tl.fromTo('#okPill', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' }, 9.95);
+tl.fromTo('#shImg img', { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, ease: 'back.out(1.25)' }, 9.6);
+tl.fromTo('#okPill', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.25)' }, 9.95);
 tl.fromTo('#sheet .prow', { x: -120, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: 'expo.out', stagger: 0.08 }, 9.66);
-tl.fromTo('#sheet .save', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(2.4)', stagger: 0.12 }, 10.12);
+tl.fromTo('#sheet .save', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.25)', stagger: 0.12 }, 10.12);
 sfx(10.12, 'pop', 0.6); sfx(10.24, 'pop', 0.6);
 const s5w = split($('#s5-h1'));
 speak(s5w, [9.54, 10.1]);
@@ -361,16 +361,16 @@ speak(s6w, [10.82, 11.36, 11.8]);
 gsap.set(['#btnZap', '#btnDone', '#btnOk'], { opacity: 0 });
 gsap.set('#btnFill', { scaleX: 0 });
 tapAt(362, 1332, 10.9);
-tl.to('#buyBtn', { scale: 0.95, duration: 0.1, ease: 'power2.out' }, 10.9).to('#buyBtn', { scale: 1, duration: 0.4, ease: 'back.out(3)' }, 11.0);
+tl.to('#buyBtn', { scale: 0.97, duration: 0.12, ease: 'power2.out' }, 10.9).to('#buyBtn', { scale: 1, duration: 0.45, ease: 'power2.out' }, 11.02);
 tl.to('#btnLbl', { opacity: 0, y: -30, duration: 0.18, ease: 'power2.in' }, 10.98);
 tl.fromTo('#btnZap', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out', immediateRender: false }, 11.04);
 tl.fromTo('#btnFill', { scaleX: 0 }, { scaleX: 1, duration: 0.56, ease: 'power1.inOut', immediateRender: false }, 11.04);
 sfx(11.04, 'charge', 0.7);
 tl.to('#btnZap', { opacity: 0, duration: 0.12 }, 11.6);
 tl.to('#btnOk', { opacity: 1, duration: 0.18, ease: 'none' }, 11.6);
-tl.fromTo('#btnDone', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.5)', immediateRender: false }, 11.64);
+tl.fromTo('#btnDone', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.25)', immediateRender: false }, 11.64);
 sfx(11.64, 'ding', 0.9);
-tl.to('#okPill', { scale: 1.12, duration: 0.2, ease: 'power2.out' }, 11.7).to('#okPill', { scale: 1, duration: 0.4, ease: 'back.out(3)' }, 11.9);
+tl.to('#okPill', { scale: 1.06, duration: 0.25, ease: 'sine.out' }, 11.7).to('#okPill', { scale: 1, duration: 0.45, ease: 'sine.inOut' }, 11.95);
 // sparkle burst from the button
 {
   const r = rng(99), cx = 362, cy = 1332;
@@ -393,7 +393,7 @@ tl.fromTo('#s7-cam', { scale: 1 }, { scale: 1.05, duration: 2.6, ease: 'none' },
 const s7a = split($('#s7-l0'));
 speak(s7a, [12.5, 12.92, 13.02, 13.16]);
 gsap.set('#s7-shieldWrap', { transformOrigin: '50% 50%' });
-tl.fromTo('#s7-shieldWrap', { scale: 0.55, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.75, ease: 'back.out(1.5)' }, 13.36);
+tl.fromTo('#s7-shieldWrap', { scale: 0.55, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.75, ease: 'back.out(1.25)' }, 13.36);
 tl.fromTo('#shLine', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, ease: 'power2.inOut' }, 13.36);
 tl.fromTo('#shFill', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power1.out' }, 13.5);
 tl.fromTo('#shCheck', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.42, ease: 'power3.out' }, 13.84);
@@ -405,7 +405,7 @@ sfx(13.38, 'impact', 1); sfx(13.86, 'ding', 0.9);
 const s7b = split($('#s7-l1'));
 speak(s7b, [13.44, 13.84]);
 gsap.set('#s7-pill', { xPercent: -50 });
-tl.fromTo('#s7-pill', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(2)' }, 14.28);
+tl.fromTo('#s7-pill', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(1.25)' }, 14.28);
 sfx(14.28, 'pop', 0.8);
 {
   const r = rng(5), sparks = [];
@@ -443,13 +443,13 @@ tl.fromTo('#chat', { y: 380, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scal
 sfx(14.98, 'whoosh', 0.6);
 gsap.set('#m1', { transformOrigin: '100% 100%' }); gsap.set('#m2', { transformOrigin: '100% 100%' });
 gsap.set(['#typing', '#m3'], { transformOrigin: '0% 100%' });
-tl.fromTo('#m1', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.8)' }, 15.34);
-tl.fromTo('#m2', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.8)' }, 16.3);
+tl.fromTo('#m1', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.25)' }, 15.34);
+tl.fromTo('#m2', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.25)' }, 16.3);
 sfx(15.34, 'msg', 0.8); sfx(16.3, 'msg', 0.8);
-tl.fromTo('#seen', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, 17.3);
-tl.fromTo('#typing', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(1.8)' }, 17.46);
+tl.fromTo('#seen', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(1.25)' }, 17.3);
+tl.fromTo('#typing', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(1.25)' }, 17.46);
 tl.to('#typing', { scale: 0.6, opacity: 0, duration: 0.15, ease: 'power2.in' }, 18.06);
-tl.fromTo('#m3', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.55, ease: 'back.out(1.6)' }, 18.12);
+tl.fromTo('#m3', { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.55, ease: 'back.out(1.25)' }, 18.12);
 sfx(18.12, 'msgin', 0.9);
 {
   const dots = $$('#typing .dot');
@@ -463,7 +463,7 @@ sink(s8q1, 17.38, { st: 0.04 }); sink(s8q2, 17.42, { st: 0.04 });
 const s8a1 = split($('#s8-a1')), s8a2 = split($('#s8-a2'));
 speak(s8a1, [17.48, 17.92]);
 speak(s8a2, [18.38, 18.7, 19.0, 19.42]);
-tl.fromTo('#s8-fast', { scale: 0.4, opacity: 0, y: 40 }, { scale: 1, opacity: 1, y: 0, duration: 0.55, ease: 'back.out(2)' }, 18.98);
+tl.fromTo('#s8-fast', { scale: 0.4, opacity: 0, y: 40 }, { scale: 1, opacity: 1, y: 0, duration: 0.55, ease: 'back.out(1.25)' }, 18.98);
 sfx(18.98, 'pop', 0.8);
 // exit
 sink(s8a1, 19.76, { st: 0.04 }); sink(s8a2, 19.78, { st: 0.03 });
@@ -489,7 +489,7 @@ tl.fromTo('#tabLine', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'expo.out
 $('#s9-chips').innerHTML = `<div style="position:absolute;left:0;right:0;top:0;display:flex;justify-content:center;gap:22px">` +
   [['netflix', 'Netflix'], ['shahid', 'shahid'], ['youtube', 'YouTube']].map(([n, l]) =>
     `<span class="chip s9c" style="height:100px;border-radius:50px;padding:0 14px 0 34px;gap:18px;font:38px var(--fu);border-width:2px"><span class="ic" style="width:72px;height:72px;border-radius:36px"><img src="assets/chips/${n}.png" style="height:50px"></span>${l}</span>`).join('') + `</div>`;
-tl.fromTo('.s9c', { y: 60, opacity: 0, scale: 0.8 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.7)', stagger: 0.06 }, 20.78);
+tl.fromTo('.s9c', { y: 60, opacity: 0, scale: 0.8 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.25)', stagger: 0.06 }, 20.78);
 sfx(20.78, 'pop', 0.5); sfx(20.9, 'pop', 0.4);
 // → gaming
 sink(s9a, 21.36); sink(s9b, 21.38, { st: 0.04 });
@@ -534,12 +534,12 @@ gameCard('gST', `<div style="display:flex;flex-direction:column;align-items:cent
 gsap.set('#s10-cards', { perspective: 2200 });
 const GC = [['#gPS', 22.56, '#gBlue'], ['#gXB', 23.26, '#gGreen'], ['#gST', 23.96, '#gCyan']];
 GC.forEach(([id, t, g], i) => {
-  tl.fromTo(id, { x: 760, rotationY: -40, scale: 0.8, opacity: 0 }, { x: 0, rotationY: 0, scale: 1, opacity: 1, duration: 0.5, ease: 'expo.out' }, t);
+  tl.fromTo(id, { x: 640, rotationY: -22, scale: 0.88, opacity: 0 }, { x: 0, rotationY: 0, scale: 1, opacity: 1, duration: 0.55, ease: 'expo.out' }, t);
   tl.fromTo(g, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'power2.out' }, t);
   sfx(t, 'whoosh', 0.75); sfx(t + 0.12, 'impact', 0.45);
   if (i < 2) {
     const tn = GC[i + 1][1];          // next card's entrance
-    tl.to(id, { x: -780, rotationY: 40, scale: 0.8, opacity: 0, duration: 0.45, ease: 'power3.in' }, tn - 0.16);
+    tl.to(id, { x: -640, rotationY: 22, scale: 0.88, opacity: 0, duration: 0.45, ease: 'power2.in' }, tn - 0.14);
     tl.to(g, { opacity: 0, duration: 0.4, ease: 'power1.in' }, tn - 0.04);
   }
 });
@@ -547,7 +547,7 @@ tabTo(2, 23.3);
 tabTo(3, 24.0);
 // online / offline segmented control
 $('#seg').innerHTML = `<div class="knob" id="knob" style="right:10px;width:310px"></div><span id="segOn" style="width:310px;line-height:104px;font:700 48px var(--fh);color:var(--ink)">أونلاين</span><span id="segOff" style="width:310px;line-height:104px;font:700 48px var(--fh);color:rgba(255,255,255,.72)">أوفلاين</span>`;
-tl.fromTo('#seg', { y: 80, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.6)' }, 24.92);
+tl.fromTo('#seg', { y: 80, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.25)' }, 24.92);
 sfx(24.92, 'pop', 0.7);
 tl.to('#knob', { x: -310, duration: 0.38, ease: 'power3.inOut' }, 25.42);
 tl.to('#segOn', { color: 'rgba(255,255,255,.72)', duration: 0.2, ease: 'none' }, 25.48);
@@ -570,7 +570,7 @@ const FLOAT = [ // logo, cx, cy, size, rot
   ['crunchyroll', 540, 1640, 190, 4], ['canva', 540, 600, 150, -3]];
 const floats = FLOAT.map(([n, x, y, s, rot], i) => {
   const d = el(`<div class="tile" style="left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;${n === 'netflix_hd' ? 'box-shadow:0 0 0 6px rgba(229,9,20,.95),0 40px 80px -20px rgba(229,9,20,.45)' : ''}"><img src="assets/logos/${n}.png"></div>`, $('#s11-float'));
-  tl.fromTo(d, { scale: 0, rotation: rot * 3, opacity: 0 }, { scale: 1, rotation: rot, opacity: 1, duration: 0.65, ease: 'back.out(1.6)' }, 26.1 + i * 0.045);
+  tl.fromTo(d, { scale: 0.55, rotation: rot * 1.5, opacity: 0 }, { scale: 1, rotation: rot, opacity: 1, duration: 0.8, ease: 'expo.out' }, 26.1 + i * 0.045);
   // converge into the phone
   tl.to(d, { x: 540 - x, y: 1180 - y, scale: 0.12, rotation: 0, opacity: 0, duration: 0.5, ease: 'power3.in' }, 27.26 + (i === 0 ? 0.12 : i * 0.025));
   return { d, i };
@@ -582,8 +582,8 @@ tl.fromTo('#ph2', { y: 1400, rotationX: 20, scale: 0.9 }, { y: 0, rotationX: 0, 
 gsap.set('#ph2', { transformPerspective: 2600 });
 tl.fromTo('#ph2 .glare', { opacity: 0, x: -300 }, { opacity: 1, x: 300, duration: 0.9, ease: 'power2.inOut' }, 27.5);
 tl.fromTo('#ph2 .site', { filter: 'brightness(1.6)' }, { filter: 'brightness(1)', duration: 0.6, ease: 'power2.out' }, 27.62);
-ringAt(540, 1180, 27.7, '#121116', 420);
-sfx(27.72, 'impact', 0.7);
+
+sfx(27.72, 'impact', 0.45);
 // price tags
 const TAGS = [['netflix', '7,000', 30, 720, -4, 1.12], ['shahid', '5,000', 700, 900, 4, 1], ['playstation_plus', '15,000', 30, 1180, -3, 1], ['youtube', '5,000', 700, 1380, 3, 1]];
 TAGS.forEach(([n, p, x, y, rot, sc], i) => {
@@ -594,82 +594,58 @@ TAGS.forEach(([n, p, x, y, rot, sc], i) => {
       ${n === 'netflix' ? '<i style="display:block;width:18px;height:18px;border-radius:9px;background:var(--nf);margin-left:4px"></i>' : ''}
     </div>`, $('#s11-tags'));
   gsap.set(d, { transformOrigin: x < 500 ? '0% 50%' : '100% 50%' });
-  tl.fromTo(d, { scale: 0, rotation: rot * 4, opacity: 0 }, { scale: sc, rotation: rot, opacity: 1, duration: 0.6, ease: 'back.out(1.8)' }, 28.26 + i * 0.14);
+  tl.fromTo(d, { scale: sc * 0.7, rotation: rot * 1.5, opacity: 0 }, { scale: sc, rotation: rot, opacity: 1, duration: 0.55, ease: 'expo.out' }, 28.26 + i * 0.14);
   sfx(28.26 + i * 0.14, 'pop', 0.7);
-  tl.to(d, { x: x < 500 ? -500 : 500, opacity: 0, duration: 0.4, ease: 'power3.in' }, 29.36);
+  tl.to(d, { opacity: 0, filter: 'blur(8px)', duration: 0.45, ease: 'power2.in' }, 29.24 + i * 0.03);
 });
-// → zoom into the phone's logo
-sink(s11a, 29.3, { st: 0.04 }); sink(s11b, 29.32, { st: 0.04 });
-tl.to('#ph2', { scale: 2.6, opacity: 0, transformOrigin: '621px 138px', duration: 0.6, ease: 'power3.in' }, 29.38);
-sfx(29.36, 'whoosh', 1);
+// headline settles out
+sink(s11a, 29.12, { st: 0.04 }); sink(s11b, 29.14, { st: 0.04 });
 
-/* ======================== S12–S14 — brand, CTA, end card (29.48–39) */
-show('#s12', 29.4, null);
-gsap.set('#ph2 .st-logo', { opacity: 1 });
-tl.set('#ph2 .st-logo', { opacity: 0 }, 29.44);
-tl.fromTo('#brandLogo', { x: 270.4, y: 57.7, scale: 0.191, borderRadius: '100px' }, { x: 0, y: 0, scale: 1, duration: 0.9, ease: 'expo.inOut' }, 29.44);
+/* ======================== S12–S14 — brand, CTA, end card (29.3–39)
+ * Mirror of the opening: one camera push INTO the store's header logo while
+ * the site dissolves around it; then a quiet end card. */
+// header logo centre of ph2 (natural layout) = (810.4, 677.7), size 68.66
+const P2 = '#ph2 ', END_LOGO = { x: 540, y: 700, size: 300 };
+gsap.set('#ph2z', { transformOrigin: '810.4px 677.7px' });
+tl.to('#ph2z', { x: END_LOGO.x - 810.4, y: END_LOGO.y - 677.7, scale: END_LOGO.size / 68.66, duration: 0.95, ease: 'expo.inOut' }, 29.24);
+sfx(29.24, 'whoosh', 0.55);
+const site2 = ['.st-status', '.st-bell', '.st-search', '.st-hero', '.st-dots', '.st-tabs', '.st-chips', '.st-card.c1', '.st-card.c2', '.st-nav'].map(s => P2 + s);
+tl.to(site2, { opacity: 0, duration: 0.4, ease: 'power1.inOut' }, 29.3);
+tl.to([P2 + '.bezel', P2 + '.island'], { opacity: 0, duration: 0.42, ease: 'power1.inOut' }, 29.32);
+tl.to([P2 + '.scr', P2 + '.site'], { backgroundColor: 'rgba(245,244,247,0)', duration: 0.4, ease: 'none' }, 29.32);
+// at the end of the push the header logo IS the brand logo (same size & place)
+show('#s12', 30.19, null);
+tl.set('#s11', { autoAlpha: 0 }, 30.22);
+tl.fromTo('#s12-cam', { scale: 1 }, { scale: 1.02, duration: 3.45, ease: 'sine.inOut' }, 30.2);
 gsap.set('#brandShine', { opacity: 0 });
-tl.set('#brandShine', { opacity: 1 }, 30.34);
-tl.fromTo('#brandShineBar', { x: 0 }, { x: 760, duration: 0.8, ease: 'power2.inOut' }, 30.36);
-tl.to('#brandLogo', { scale: 1.07, duration: 0.15, ease: 'power2.out' }, 30.34).to('#brandLogo', { scale: 1, duration: 0.6, ease: 'elastic.out(1,0.5)' }, 30.49);
-ringAt(540, 620, 30.36, '#121116', 420);
-sfx(30.34, 'impact', 1);
-tl.fromTo('#wordmark', { letterSpacing: '60px', opacity: 0, y: 40 }, { letterSpacing: '-2px', opacity: 1, y: 0, duration: 0.9, ease: 'expo.out' }, 30.1);
-// "الحل الحقيقي"
-const s12first = $('#s12-l1 > span:first-child');
-s12first.innerHTML = `<span class="wm"><span class="w">الحل</span></span>`;
-rise($('#s12-l1 .w'), 30.84);
-gsap.set('#s12-hibg', { scaleX: 0, transformOrigin: '100% 50%' });
-tl.to('#s12-hibg', { scaleX: 1, duration: 0.45, ease: 'expo.inOut' }, 31.16);
-tl.fromTo('#s12-hi', { color: 'rgba(255,255,255,0)' }, { color: '#ffffff', duration: 0.3, ease: 'none' }, 31.36);
-sfx(31.16, 'whoosh', 0.5);
-const s12b = split($('#s12-l2'));
-speak(s12b, [31.78, 32.0, 32.52, 33.3]);
-// → CTA
-tl.to(['#s12-l1', '#s12-l2'], { y: -40, opacity: 0, duration: 0.26, ease: 'power3.in', stagger: 0.03 }, 33.66);
-tl.to('#brandLogo', { scale: 0.7, y: -70, duration: 0.8, ease: 'expo.inOut' }, 33.8);
-tl.to('#brandShine', { opacity: 0, duration: 0.1 }, 33.8);
-tl.to('#wordmark', { scale: 0.72, y: -180, duration: 0.8, ease: 'expo.inOut' }, 33.82);
-$('#addr').innerHTML = `
-  <div class="abs" style="left:46px;top:44px;color:var(--muted)">${icon('globe', 62, 'currentColor', 1.8)}</div>
-  <div class="abs ltr" style="left:134px;top:38px;font:66px/1.15 var(--fl);display:flex;align-items:center"><span id="url"></span><i id="urlCaret" style="display:block;width:5px;height:66px;background:var(--ink);margin-left:6px"></i></div>
-  <div class="abs" id="goBtn" style="right:16px;top:16px;width:118px;height:118px;border-radius:59px;background:var(--ink);display:flex;align-items:center;justify-content:center">${icon('go', 58, '#fff', 2.6)}</div>`;
-gsap.set('#addr', { transformOrigin: '50% 50%' });
-tl.fromTo('#addr', { scaleX: 0.5, scaleY: 0.8, opacity: 0, y: 60 }, { scaleX: 1, scaleY: 1, opacity: 1, y: 0, duration: 0.7, ease: 'expo.out' }, 33.97);
-sfx(33.95, 'whoosh', 0.7);
-{
-  const url = $('#url'), caret = $('#urlCaret'), S = 'www.ibstore.online';
-  hooks.push(t => {
-    const n = t < 34.02 ? 0 : clamp(Math.floor((t - 34.02) / 0.042) + 1, 0, S.length);
-    url.textContent = S.slice(0, n);
-    caret.style.opacity = (t > 33.95 && t < 35.4 && (n < S.length || Math.floor(t * 4) % 2 === 0)) ? 1 : 0;
-  });
-  for (let i = 0; i < S.length; i += 2) sfx(34.02 + i * 0.042, 'key', 0.3);
-}
-tapAt(931, 975, 34.86);
-tl.to('#goBtn', { scale: 0.88, duration: 0.1 }, 34.86).to('#goBtn', { scale: 1, duration: 0.45, ease: 'back.out(3)' }, 34.96);
-$('#bio').innerHTML = `${icon('link', 58, '#fff', 2.4)}<span>الرابط بالبايو</span><span id="bioArrow" style="display:block">${icon('up', 58, '#fff', 2.8)}</span>`;
+// "IB Store" + "الحل الحقيقي" + "لكل مشاكل الاشتراكات والألعاب"
+softRise($('#wordmark .w'), 30.16, 1.0);
+sfx(30.16, 'impact', 0.3);
+const l1 = $$('#s12-l1 .w');
+softRise(l1[0], 30.84);
+softRise(l1[1], 31.2);
+gsap.set('#s12-hi .hibg', { scaleX: 0, transformOrigin: '100% 50%' });
+tl.to('#s12-hi .hibg', { scaleX: 1, duration: 0.55, ease: 'expo.inOut' }, 31.36);
+tl.to('#s12-hi .w', { color: '#ffffff', duration: 0.25, ease: 'none' }, 31.56);
+sfx(31.36, 'whoosh', 0.35);
+$$('#s12-l2 .w').forEach((w, i) => softRise(w, [31.74, 31.96, 32.48, 33.26][i]));
+// → CTA: the two lines dissolve, the link appears as clean text
+tl.to(['#s12-l1', '#s12-l2'], { y: -30, opacity: 0, filter: 'blur(10px)', duration: 0.38, ease: 'power2.in', stagger: 0.04 }, 33.84);
+softRise($('#url .w'), 34.14, 1.0);
+gsap.set('#urlLine', { scaleX: 0, transformOrigin: '0% 50%' });
+tl.to('#urlLine', { scaleX: 1, duration: 0.9, ease: 'expo.inOut' }, 34.42);
+sfx(34.12, 'whoosh', 0.35);
+$('#bio').innerHTML = `${icon('link', 52, '#fff', 2.4)}<span>الرابط بالبايو</span><span id="bioArrow" style="display:block">${icon('up', 52, '#fff', 2.6)}</span>`;
 gsap.set('#bio', { xPercent: -50 });
-tl.fromTo('#bio', { scale: 0.3, opacity: 0, y: 40 }, { scale: 1, opacity: 1, y: 0, duration: 0.6, ease: 'back.out(2)' }, 34.9);
-sfx(34.9, 'pop', 0.9);
-tl.to('#bio', { scale: 1.08, duration: 0.18, ease: 'power2.out' }, 35.82).to('#bio', { scale: 1, duration: 0.5, ease: 'back.out(3)' }, 36.0);
-hooks.push(t => { $('#bioArrow').style.translate = `0 ${t > 35 ? -14 * Math.abs(Math.sin((t - 35) * 4.2)) : 0}px`; });
-// end card tiles (Netflix centre, highlighted)
-const END = [['xbox_game_pass', 200, 140], ['shahid', 370, 140], ['netflix_hd', 540, 176], ['playstation_plus', 710, 140], ['youtube', 880, 140]];
-const endT = END.map(([n, x, s], i) => {
-  const d = el(`<div class="tile" style="left:${x - s / 2}px;top:${1380 - s / 2}px;width:${s}px;height:${s}px;${n === 'netflix_hd' ? 'box-shadow:0 0 0 6px rgba(229,9,20,1),0 30px 70px -10px rgba(229,9,20,.5)' : ''}"><img src="assets/logos/${n}.png"></div>`, $('#endTiles'));
-  const order = [2, 1, 3, 0, 4].indexOf(i);
-  tl.fromTo(d, { y: 120, scale: 0.5, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.65, ease: 'back.out(1.7)' }, 36.4 + order * 0.08);
-  return d;
-});
-sfx(36.4, 'pop', 0.7); sfx(36.56, 'pop', 0.5);
+tl.fromTo('#bio', { y: 36, opacity: 0, filter: 'blur(8px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.85, ease: 'expo.out' }, 34.86);
+tl.fromTo('#bio', { boxShadow: '0 0 0 0px rgba(18,17,22,0)' }, { boxShadow: '0 0 0 14px rgba(18,17,22,.07)', duration: 0.7, ease: 'sine.out', immediateRender: false }, 35.84);
+sfx(34.86, 'pop', 0.4);
+hooks.push(t => { $('#bioArrow').style.translate = `0 ${t > 35.2 ? -7 * Math.sin((t - 35.2) * 3.4) ** 2 : 0}px`; });
+// hold: slow drift + one soft light pass over the logo
+tl.to('#s12-cam', { scale: 1.035, duration: 5.3, ease: 'sine.inOut' }, 33.66);
+tl.set('#brandShine', { opacity: 1 }, 36.6);
+tl.fromTo('#brandShineBar', { x: 0 }, { x: 620, duration: 1.3, ease: 'power2.inOut' }, 36.6);
 sfx(36.42, 'sting', 1);
-tl.set('#brandShine', { opacity: 1, y: -70, scale: 0.7 }, 36.9);
-tl.fromTo('#brandShineBar', { x: 0 }, { x: 760, duration: 0.9, ease: 'power2.inOut', immediateRender: false }, 36.92);
-hooks.push(t => {
-  const k = clamp((t - 36.4) / 0.8);
-  endT.forEach((d, i) => { d.style.translate = `0 ${k * Math.sin(t * 1.6 + i * 1.1) * 10}px`; });
-});
 
 tl.set({}, {}, DURATION);
 }  // end build()

@@ -186,7 +186,7 @@ def sting(dur=3.2):
         L += np.sin(2 * np.pi * f / det * t + i) * env / len(chord)
         R += np.sin(2 * np.pi * f * det * t + 2 * i) * env / len(chord)
     air = sos_filter(noise(len(t)), "band", [5000, 12000]) * np.exp(-t / 0.5) * 0.05
-    hit = impact(dur)[:, 0] * 0.55
+    hit = impact(dur)[:, 0] * 0.3
     return np.stack([L + air + hit, R + air + hit], 1)
 
 

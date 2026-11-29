@@ -54,7 +54,15 @@ img{display:block;user-select:none}
 #card .face{position:absolute;inset:0;border-radius:inherit;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   background:linear-gradient(135deg,#2E2C37 0%,#16151B 48%,#0B0A0E 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
 #card .face:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,rgba(255,255,255,0) 2px 7px)}
-#card .back{transform:rotateY(180deg)}
+#card .front,#cardA .front{transform:translateZ(6px)}
+#card .back{transform:rotateY(180deg) translateZ(6px)}
+#card .edge,#cardA .edge{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#55535E,#26252C)}
+#cardA .face{position:absolute;inset:0;border-radius:inherit;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(135deg,#2E2C37 0%,#16151B 48%,#0B0A0E 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+#cardA .face:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,rgba(255,255,255,0) 2px 7px)}
+#cardA .csheen{top:-60%;left:-70%;width:38%;height:220%;transform:rotate(22deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.2),rgba(255,255,255,0))}
+#cardA .ctag{left:54px;top:44px;color:rgba(255,255,255,.55)}
+#cardA .cwordA{left:52px;right:auto;top:128px;text-align:left;font:700 150px/1.3 var(--fh);color:rgba(255,255,255,.9)}
+#card .cword{left:0;right:0;top:236px;text-align:center;font:700 124px/1.3 var(--fh);color:#fff;opacity:0}
 #card .cmark{right:40px;top:36px;width:176px;height:176px;background:transparent}
 #card .clabel{left:58px;bottom:122px;font:22px var(--fl);letter-spacing:6px;color:rgba(255,255,255,.45);white-space:nowrap}
 #card .cname{left:56px;bottom:50px;font:54px var(--fl);color:rgba(255,255,255,.92);white-space:nowrap}
@@ -160,7 +168,18 @@ img{display:block;user-select:none}
     <div class="full" id="s1-cam">
       <div class="full" id="cardScene" style="perspective:1900px;perspective-origin:540px 1060px">
         <div class="abs" id="cardShadow" style="left:200px;top:1352px;width:680px;height:110px;border-radius:50%;background:radial-gradient(closest-side,rgba(18,17,22,.34),rgba(18,17,22,0))"></div>
+        <div class="abs" id="cardShadowA" style="left:200px;top:1352px;width:680px;height:110px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(18,17,22,.3),rgba(18,17,22,0))"></div>
+        <div class="full" id="pair" style="transform-style:preserve-3d">
+        <div class="abs" id="cardA" style="left:180px;top:853px;width:720px;height:454px;border-radius:44px;transform-style:preserve-3d">
+          <div class="edge" style="transform:translateZ(-5px)"></div><div class="edge" style="transform:translateZ(-2.5px)"></div><div class="edge" style="transform:translateZ(0px)"></div><div class="edge" style="transform:translateZ(2.5px)"></div><div class="edge" style="transform:translateZ(5px)"></div>
+          <div class="face front">
+            <div class="abs ctag"></div>
+            <div class="abs cwordA">رخيص</div>
+            <div class="abs csheen"></div>
+          </div>
+        </div>
         <div class="abs" id="card" style="left:180px;top:853px;width:720px;height:454px;border-radius:44px;transform-style:preserve-3d">
+          <div class="edge" style="transform:translateZ(-5px)"></div><div class="edge" style="transform:translateZ(-2.5px)"></div><div class="edge" style="transform:translateZ(0px)"></div><div class="edge" style="transform:translateZ(2.5px)"></div><div class="edge" style="transform:translateZ(5px)"></div>
           <div class="face front">
             <div class="ib cmark"></div>
             <div class="abs ltr clabel">PREMIUM SUBSCRIPTION</div>
@@ -171,9 +190,11 @@ img{display:block;user-select:none}
           <div class="face back">
             <svg class="abs cseal" viewBox="0 0 220 220" width="220" height="220"><circle id="sealRing" cx="110" cy="110" r="94" fill="none" stroke="#fff" stroke-width="7"/><path id="sealCheck" d="M68 114l28 28 56-60" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <div class="abs ltr cname2">IB Store</div>
+            <div class="abs cword">مضمون</div>
             <div class="abs csheen"></div>
             <div class="abs cflat"></div>
           </div>
+        </div>
         </div>
       </div>
       <div class="abs" id="uni" style="left:0;top:0;width:10px;height:10px;border-radius:29px;background:var(--ink);opacity:0"></div>

@@ -25,24 +25,29 @@
   "gain": 0.35
  },
  {
-  "t": 2.4,
+  "t": 2.32,
+  "type": "whoosh",
+  "gain": 0.6
+ },
+ {
+  "t": 3.26,
   "type": "whoosh",
   "gain": 0.45
  },
  {
-  "t": 2.88,
-  "type": "pop",
+  "t": 3.5,
+  "type": "whoosh",
   "gain": 0.35
  },
  {
-  "t": 3.28,
-  "type": "whoosh",
-  "gain": 0.4
+  "t": 3.52,
+  "type": "impact",
+  "gain": 0.55
  },
  {
-  "t": 3.62,
+  "t": 3.78,
   "type": "whoosh",
-  "gain": 0.5
+  "gain": 0.4
  },
  {
   "t": 4,

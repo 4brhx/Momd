@@ -160,50 +160,51 @@ tl.fromTo('#card .back .csheen', { xPercent: 0 }, { xPercent: 520, duration: 0.7
 sfx(1.92, 'ding', 0.55);
 tl.to('#card', { y: -20, scale: 1.02, rotationX: 0, duration: 0.35, ease: 'sine.out' }, 1.97);
 
-/* ------------------- "احنا نوفر لك الاثنين": the card becomes the bar that carries
- * both promises "مضمون + رخيص", then that bar becomes the IB logo. */
+/* ------------------- "احنا نوفر لك الاثنين" — 3D two-card shot.
+ * The card splits into two solid cards ("مضمون" on its seal side, "رخيص" on a
+ * second card) that fan out in depth; the camera orbits the pair; on "الاثنين"
+ * they slam together into ONE card that flips to the IB Store side; on "بموقع"
+ * that card becomes the IB logo square. */
 show('#s2', 2.3, 5.08);
-// everything but the two key words dissolves upward
-tl.to([s1A[0], s1A[1], s1A[2], s1B[0]].map(w => w.parentElement),
-  { y: -36, opacity: 0, filter: 'blur(10px)', duration: 0.36, ease: 'power2.in', stagger: 0.02 }, 2.24);
-// layout of the united line (measured — fonts are loaded)
-const EM = 112, LINE_Y = 900, LA = 380 + EM * 1.22 / 2, LB = 540 + EM * 1.22 / 2;
-const rC = $('#s1-cheap').getBoundingClientRect(), rS = $('#s1-safe').getBoundingClientRect();
-const wC = rC.width - 0.16 * EM, wS = rS.width, GAP = 30, PW = 64, PADR = 0.3 * EM;
-const total = wS + GAP + PW + GAP + wC;
-// RTL order "مضمون + رخيص": مضمون (with its box) on the right, then +, then رخيص
-const R0 = 540 + (total + PADR) / 2;
-const cx = { safe: R0 - wS / 2, plus: R0 - wS - GAP - PW / 2, cheap: R0 - wS - GAP - PW - GAP - wC / 2 };
-const dS = { x: cx.safe - (rS.left + wS / 2), y: LINE_Y - LB };
-const dC = { x: cx.cheap - (rC.left + rC.width / 2), y: LINE_Y - LA };
-const LOGO = { x: 540, y: LINE_Y };
-const BAR = { left: R0 - total - PADR, top: rS.top + 0.12 * EM + dS.y, width: total + PADR, height: rS.height - 0.14 * EM, borderRadius: 0.26 * EM };
-tl.to('#s1-safe', { x: dS.x, y: dS.y, duration: 0.6, ease: 'power3.inOut' }, 2.36);
-tl.to('#s1-cheap', { x: dC.x, y: dC.y, duration: 0.52, ease: 'power3.inOut' }, 2.62);
-// the card flattens and reshapes into the bar behind the united line
-tl.to(['#card .cmark', '#card .clabel', '#card .cname', '#card .cname2', '#card .cseal'], { opacity: 0, duration: 0.16, ease: 'power1.in' }, 2.38);
-tl.to('#card .cflat', { opacity: 1, duration: 0.4, ease: 'none' }, 2.56);
-tl.to('#card', { ...BAR, rotationX: 0, rotationY: 180, rotationZ: 0, y: 0, scale: 1, duration: 0.7, ease: 'power3.inOut' }, 2.4);
-tl.to('#cardShadow', { opacity: 0, duration: 0.3, ease: 'power1.in' }, 2.4);
-sfx(2.4, 'whoosh', 0.45);
-tl.set('#s1-safe .hibg', { opacity: 0 }, 3.1);
-tl.to('#s1-cheap .w', { color: '#ffffff', duration: 0.2, ease: 'none' }, 2.9);
-gsap.set('#s1-plus', { left: cx.plus - PW / 2, top: LINE_Y - 58, width: PW });
-tl.fromTo('#s1-plus', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(1.25)' }, 2.88);
-sfx(2.88, 'pop', 0.35);
-// hand the bar to the stage-level box (#uni) at the identical place
-gsap.set('#uni', { ...BAR, opacity: 0, overflow: 'hidden' });
-tl.set('#uni', { opacity: 1 }, 3.12);
-tl.set('#card', { autoAlpha: 0 }, 3.12);
-// "الاثنين" — a light pass across the bar that now carries both promises
-const uniShine = el(`<div class="abs" style="top:-40%;left:-30%;width:22%;height:180%;transform:rotate(20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.3),rgba(255,255,255,0))"></div>`, $('#uni'));
-tl.fromTo(uniShine, { xPercent: 0 }, { xPercent: 720, duration: 0.6, ease: 'power2.inOut' }, 3.28);
-tl.fromTo(['#s1-cheap', '#s1-plus', '#s1-safe'], { scale: 1 }, { scale: 1.07, duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1, immediateRender: false }, 3.3);
-sfx(3.28, 'whoosh', 0.4);
-// "بموقع" — the words dissolve and the same box becomes the IB logo square
-tl.to(['#s1-cheap', '#s1-plus', '#s1-safe'], { opacity: 0, filter: 'blur(8px)', duration: 0.2, ease: 'power1.in' }, 3.62);
-tl.to('#uni', { left: LOGO.x - 120, top: LOGO.y - 120, width: 240, height: 240, borderRadius: 66, duration: 0.38, ease: 'power3.inOut' }, 3.62);
-sfx(3.62, 'whoosh', 0.5);
+const LOGO = { x: 540, y: 900 };
+// the whole statement clears — both key words move onto the cards
+tl.to([...s1A, ...s1B].map(w => w.parentElement), { y: -40, opacity: 0, filter: 'blur(12px)', duration: 0.4, ease: 'power2.in', stagger: 0.015 }, 2.22);
+tl.to('#s1-safe .hibg', { opacity: 0, duration: 0.3, ease: 'power1.in' }, 2.26);
+$('#cardA .ctag').innerHTML = icon('tag', 74, 'currentColor', 1.6);
+gsap.set('#pair', { transformOrigin: '540px 900px' });
+gsap.set('#cardA', { transformOrigin: '50% 50%', autoAlpha: 0 });
+gsap.set('#card .cseal', { transformOrigin: '50% 50%' });
+// split: card B (seal side, "مضمون") swings front-right, card A ("رخيص") slides out behind, upper-left
+tl.to('#card', { x: 210, y: -80, z: 0, rotationY: 158, rotationX: 7, rotationZ: 5, scale: 0.86, duration: 0.72, ease: 'expo.out' }, 2.32);
+tl.fromTo('#cardA', { x: 0, y: -24, z: -60, rotationY: -6, rotationX: 6, rotationZ: 0, scale: 0.96, autoAlpha: 1 },
+  { x: -220, y: -280, z: -160, rotationY: 24, rotationX: 7, rotationZ: -6, scale: 0.86, autoAlpha: 1, duration: 0.72, ease: 'expo.out', immediateRender: false }, 2.34);
+tl.to('#card .cname2', { opacity: 0, duration: 0.2, ease: 'none' }, 2.32);
+tl.to('#card .cseal', { y: -82, scale: 0.6, duration: 0.55, ease: 'power3.inOut' }, 2.32);
+tl.fromTo('#card .cword', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out', immediateRender: false }, 2.44);
+tl.to('#cardShadow', { x: 210, scaleX: 0.76, opacity: 0.6, duration: 0.72, ease: 'expo.out' }, 2.32);
+tl.fromTo('#cardShadowA', { x: 0, scaleX: 0.5, opacity: 0 }, { x: -220, scaleX: 0.76, opacity: 0.45, duration: 0.72, ease: 'expo.out', immediateRender: false }, 2.34);
+sfx(2.32, 'whoosh', 0.6);
+// "نوفر لك" — the camera orbits the pair (depth parallax) while light passes over each card
+tl.fromTo('#pair', { rotationY: 0, y: 0, scale: 1 }, { rotationY: -14, y: -10, scale: 1.04, duration: 0.58, ease: 'sine.inOut', immediateRender: false }, 2.7);
+tl.fromTo('#cardA .csheen', { xPercent: 0 }, { xPercent: 520, duration: 0.7, ease: 'power2.inOut' }, 2.86);
+tl.fromTo('#card .back .csheen', { xPercent: 0 }, { xPercent: 520, duration: 0.7, ease: 'power2.inOut', immediateRender: false }, 2.98);
+// "الاثنين" — both cards slam together into one
+tl.to('#pair', { rotationY: 0, y: 0, scale: 1, duration: 0.24, ease: 'power3.in' }, 3.28);
+tl.to('#cardA', { x: 0, y: -180, z: -26, rotationY: 0, rotationX: 0, rotationZ: 0, scale: 0.86, duration: 0.24, ease: 'power3.in' }, 3.28);
+tl.to('#card', { x: 0, y: -180, z: 0, rotationY: 180, rotationX: 0, rotationZ: 0, scale: 0.86, duration: 0.24, ease: 'power3.in' }, 3.28);
+tl.to(['#cardShadow', '#cardShadowA'], { x: 0, scaleX: 0.76, duration: 0.24, ease: 'power3.in' }, 3.28);
+sfx(3.26, 'whoosh', 0.45);
+tl.set(['#cardA', '#cardShadowA'], { autoAlpha: 0 }, 3.54);
+sfx(3.52, 'impact', 0.55);
+// …and the merged card flips to the IB Store side
+tl.to('#card', { rotationY: 360, scale: 0.62, duration: 0.28, ease: 'power3.inOut' }, 3.52);
+sfx(3.5, 'whoosh', 0.35);
+// "بموقع" — the card becomes the IB logo square (then the camera pulls back into the store)
+tl.to(['#card .cmark', '#card .clabel', '#card .cname'], { opacity: 0, duration: 0.12, ease: 'power1.in' }, 3.8);
+tl.to('#card .front .cflat', { opacity: 1, duration: 0.16, ease: 'none' }, 3.8);
+tl.to('#card', { left: LOGO.x - 120, top: LOGO.y - 120, width: 240, height: 240, borderRadius: 66, x: 0, y: 0, z: 0, scale: 1, duration: 0.2, ease: 'power3.inOut' }, 3.8);
+tl.to('#cardShadow', { opacity: 0, duration: 0.2, ease: 'power1.in' }, 3.8);
+sfx(3.78, 'whoosh', 0.4);
 
 /* ================================================ S2 — the website (3.6–4.8) */
 function chip(n, label) { return `<span class="chip"><span class="ic"><img src="assets/chips/${n}.png"></span>${label}</span>`; }

@@ -43,7 +43,7 @@ time; `index.html?t=12.5` freezes a frame).
 | t | Voice | Visual |
 |---|---|---|
 | 0.0 | مو كل اشتراك رخيص… يعني مضمون | Product-shot hook: a black IB Store card enters in 3D under studio light while the statement lands above it; on "يعني" it flips and a guarantee seal draws itself on "مضمون" (ink highlight in sync) |
-| 2.3 | احنا نوفر لك الاثنين | The same card flattens into the black bar carrying "مضمون + رخيص"; a light pass on "الاثنين"; the bar then morphs into the IB logo square |
+| 2.3 | احنا نوفر لك الاثنين | 3D two-card shot: the card splits into two solid cards — "مضمون" (seal) and "رخيص" — that fan out in depth while the camera orbits; on "الاثنين" they slam into one card that flips to the IB Store side and shrinks into the IB logo |
 | 3.7 | بموقع واحد | One camera pull-back: the logo becomes the store's header logo while the site materialises around it |
 | 4.4 | نتفلكس، شاهد، كابكات، دولينغو | Netflix card lifts → dark iris → Netflix hero (red light), Shahid / CapCut / Duolingo dock around it |
 | 7.1 | كل التطبيقات اللي ببالك واللي تعجبك | 3D wall of every app in the store, Netflix tile in front |

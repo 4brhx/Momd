@@ -1,0 +1,13 @@
+{
+  "name": "ibstore-motion",
+  "private": true,
+  "version": "1.0.0",
+  "description": "IB Store promo reel — HTML/GSAP motion graphics rendered frame-by-frame to MP4",
+  "scripts": {
+    "render": "node tools/render.js",
+    "build": "bash tools/build.sh"
+  },
+  "dependencies": {
+    "gsap": "3.13.0"
+  }
+}

@@ -5,84 +5,29 @@
   "gain": 0.8
  },
  {
-  "t": 0.84,
+  "t": 1.94,
+  "type": "whoosh",
+  "gain": 0.35
+ },
+ {
+  "t": 2.3,
+  "type": "whoosh",
+  "gain": 0.4
+ },
+ {
+  "t": 2.6,
+  "type": "impact",
+  "gain": 0.4
+ },
+ {
+  "t": 3.28,
+  "type": "whoosh",
+  "gain": 0.5
+ },
+ {
+  "t": 3.68,
   "type": "whoosh",
   "gain": 0.7
- },
- {
-  "t": 1.32,
-  "type": "pop",
-  "gain": 0.9
- },
- {
-  "t": 1.78,
-  "type": "tick",
-  "gain": 0.8
- },
- {
-  "t": 2.34,
-  "type": "whoosh",
-  "gain": 0.8
- },
- {
-  "t": 3.14,
-  "type": "whoosh",
-  "gain": 0.6
- },
- {
-  "t": 3.5,
-  "type": "impact",
-  "gain": 0.8
- },
- {
-  "t": 3.6,
-  "type": "whoosh",
-  "gain": 1
- },
- {
-  "t": 4.22,
-  "type": "key",
-  "gain": 0.35
- },
- {
-  "t": 4.26,
-  "type": "pop",
-  "gain": 0.9
- },
- {
-  "t": 4.26,
-  "type": "key",
-  "gain": 0.35
- },
- {
-  "t": 4.3,
-  "type": "key",
-  "gain": 0.35
- },
- {
-  "t": 4.34,
-  "type": "key",
-  "gain": 0.35
- },
- {
-  "t": 4.38,
-  "type": "key",
-  "gain": 0.35
- },
- {
-  "t": 4.42,
-  "type": "key",
-  "gain": 0.35
- },
- {
-  "t": 4.46,
-  "type": "key",
-  "gain": 0.35
- },
- {
-  "t": 4.5,
-  "type": "tap",
-  "gain": 0.9
  },
  {
   "t": 4.56,

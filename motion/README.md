@@ -42,9 +42,10 @@ time; `index.html?t=12.5` freezes a frame).
 
 | t | Voice | Visual |
 |---|---|---|
-| 0.0 | مو كل اشتراك رخيص… يعني مضمون | Kinetic type: رخيص ≠ مضمون, floating store logos |
-| 2.3 | احنا نوفر لك الاثنين بموقع واحد | The ≠ becomes the IB logo, both words absorbed, phone rises with the live-looking site |
-| 4.5 | نتفلكس، شاهد، كابكات، دولينغو | Search "Netflix" → tap → dark iris → Netflix hero (red light), Shahid / CapCut / Duolingo dock around it |
+| 0.0 | مو كل اشتراك رخيص… يعني مضمون | Quiet editorial type on a soft moving light: رخيص in grey, مضمون gets the ink highlight |
+| 2.3 | احنا نوفر لك الاثنين | The IB mark draws itself between رخيص (above) and مضمون (below); both fold into it on "الاثنين" |
+| 3.7 | بموقع واحد | One camera pull-back: the logo becomes the store's header logo while the site materialises around it |
+| 4.4 | نتفلكس، شاهد، كابكات، دولينغو | Netflix card lifts → dark iris → Netflix hero (red light), Shahid / CapCut / Duolingo dock around it |
 | 7.1 | كل التطبيقات اللي ببالك واللي تعجبك | 3D wall of every app in the store, Netflix tile in front |
 | 9.5 | بأسعار تنافسية | Netflix product page: prices count up, "وفّر" badges |
 | 10.8 | وتفعيل سريع ومباشر | "أضف للسلة" tapped → progress → "تم التفعيل" |

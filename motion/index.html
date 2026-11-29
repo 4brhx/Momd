@@ -50,6 +50,8 @@ img{display:block;user-select:none}
 .wm{display:inline-block;overflow:hidden;vertical-align:top;padding:.14em .08em .34em;margin:-.14em -.08em -.34em}
 .w{display:inline-block}
 .muted{color:var(--muted)}
+.hi{position:relative;display:inline-block;vertical-align:top;padding:0 .3em;isolation:isolate;z-index:0}
+.hibg{position:absolute;left:0;right:0;top:.12em;bottom:.02em;border-radius:.26em;background:var(--ink);z-index:-1}
 .white{color:#fff}
 
 /* ---------- IB logo ---------- */
@@ -58,7 +60,8 @@ img{display:block;user-select:none}
 .ib .mark path{fill:none;stroke:currentColor;stroke-width:125;stroke-linejoin:miter;stroke-linecap:butt}
 
 /* ---------- phone + site recreation (430 css-px viewport scaled) ---------- */
-.phone{position:absolute;width:703px;height:1486px;border-radius:106px;background:#0B0A0E;
+.phone{position:absolute;width:703px;height:1486px;border-radius:106px}
+.phone .bezel{position:absolute;inset:0;border-radius:106px;background:#0B0A0E;
   box-shadow:inset 0 0 0 3px #2B2A31, inset 0 0 0 9px #0B0A0E, inset 0 0 0 10px #1d1c22, 0 70px 140px -40px rgba(18,17,22,.55), 0 30px 60px -30px rgba(18,17,22,.35)}
 .phone .scr{position:absolute;left:16px;top:16px;width:671px;height:1454px;border-radius:90px;overflow:hidden;background:var(--bg)}
 .phone .island{position:absolute;left:50%;top:40px;width:196px;height:56px;margin-left:-98px;border-radius:28px;background:#000;z-index:5}
@@ -142,29 +145,19 @@ img{display:block;user-select:none}
 
   <!-- ===================== S1 HOOK ===================== -->
   <section class="scene" id="s1">
-    <div class="full" id="s1-bokeh"></div>
+    <div class="abs" id="s1-sheen" style="left:-400px;top:180px;width:1880px;height:1460px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(255,255,255,0))"></div>
     <div class="full" id="s1-cam">
-      <div class="hl" id="s1-l1" style="top:470px;font-size:104px">مو كل اشتراك</div>
-      <div class="hl" id="s1-cheap" style="top:620px;font-size:236px;color:transparent;-webkit-text-stroke:5px var(--ink)">رخيص</div>
-      <div class="abs" id="s1-tag" style="left:150px;top:690px;width:150px;height:150px"></div>
-      <div class="abs" id="s1-neq" style="left:465px;top:965px;width:150px;height:150px;border-radius:75px;background:var(--ink)">
-        <svg viewBox="0 0 150 150" width="150" height="150" style="position:absolute;inset:0">
-          <g stroke="#fff" stroke-width="12" stroke-linecap="round" fill="none">
-            <path id="neq1" d="M45 62H105"/><path id="neq2" d="M45 90H105"/><path id="neq3" d="M92 38L58 114"/>
-          </g>
-        </svg>
-      </div>
-      <div class="hl" id="s1-safe" style="top:1110px;font-size:236px">مضمون</div>
+      <div class="hl" id="s1-a" style="top:704px;font-size:112px"><span class="wm"><span class="w">مو</span></span> <span class="wm"><span class="w">كل</span></span> <span class="wm"><span class="w">اشتراك</span></span> <span class="wm" id="s1-cheap"><span class="w muted">رخيص</span></span></div>
+      <div class="hl" id="s1-b" style="top:872px;font-size:112px"><span class="wm"><span class="w muted">يعني</span></span> <span class="hi" id="s1-safe"><span class="hibg"></span><span class="wm"><span class="w">مضمون</span></span></span></div>
     </div>
   </section>
 
-  <!-- ===================== S2/S3 phone (site home) ===================== -->
+  <!-- ===================== S2 the store (camera pulls back from the logo) ===================== -->
   <section class="scene" id="s2">
     <div class="full" id="s2-cam">
-      <div class="phone" id="ph1" style="left:189px;top:280px"></div>
-      <div class="ib" id="bigLogo" style="left:390px;top:890px;width:300px;height:300px;border-radius:84px"></div>
-      <div class="pill" id="s2-pill" style="left:120px;top:1590px;height:132px;padding:0 54px;background:var(--ink);color:#fff;font:700 70px var(--fh);box-shadow:0 30px 60px -20px rgba(18,17,22,.5)">بموقع واحد</div>
+      <div class="full" id="ph1z"><div class="phone" id="ph1" style="left:189px;top:280px"></div></div>
     </div>
+    <div class="ib" id="bigLogo" style="left:420px;top:780px;width:240px;height:240px;border-radius:66px;box-shadow:0 40px 80px -30px rgba(18,17,22,.45)"></div>
   </section>
 
   <!-- ===================== S3 NETFLIX HERO ===================== -->

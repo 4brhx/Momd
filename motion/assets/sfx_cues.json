@@ -1,23 +1,23 @@
 [
  {
   "t": 0,
-  "type": "impact",
+  "type": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 0,
+  "type": "swell",
+  "gain": 0.7
+ },
+ {
+  "t": 1.38,
+  "type": "whoosh",
   "gain": 0.6
  },
  {
-  "t": 0.88,
-  "type": "glitch",
-  "gain": 0.9
- },
- {
-  "t": 1.4,
-  "type": "riser",
-  "gain": 0.6
- },
- {
-  "t": 1.72,
-  "type": "impact",
-  "gain": 1
+  "t": 1.92,
+  "type": "ding",
+  "gain": 0.55
  },
  {
   "t": 1.94,
@@ -27,7 +27,7 @@
  {
   "t": 2.4,
   "type": "whoosh",
-  "gain": 0.4
+  "gain": 0.45
  },
  {
   "t": 2.88,
@@ -37,7 +37,7 @@
  {
   "t": 3.28,
   "type": "whoosh",
-  "gain": 0.45
+  "gain": 0.4
  },
  {
   "t": 3.62,

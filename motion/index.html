@@ -16,7 +16,7 @@
 /* ---------- site tokens (ibstore.online ui.css) ---------- */
 :root{
   --bg:#F5F4F7; --ink:#121116; --muted:#6E6B76; --line:#E6E4EA; --soft:#ECEBEF; --surface:#FFFFFF; --seg:#EAE8EE;
-  --tile:#F7F7F8; --dark:#0B0A0E; --ac:#6C4BFF; --ac2:#4A2ED3;
+  --tile:#F7F7F8; --dark:#0B0A0E; --nf:#E50914; --nfd:#B20710;
   --ok:oklch(0.62 0.16 150); --okbg:oklch(0.95 0.045 150); --oktext:oklch(0.38 0.1 150); --wa:#1fae60;
   --fh:'Thmanyah','Plex',sans-serif;      /* headlines */
   --fu:'Thmanyah','SA Hazm',sans-serif;   /* site UI */
@@ -38,7 +38,7 @@ img{display:block;user-select:none}
 .bgD{background:radial-gradient(1250px 1150px at 50% 46%,#1F1D26 0%,#0E0D12 60%,#060508 100%)}
 .wipe{position:absolute;inset:0;visibility:hidden;clip-path:circle(0px at 50% 50%)}
 .glow{position:absolute;width:1700px;height:1700px;left:-310px;top:110px;border-radius:50%;opacity:0}
-.glow.violet{background:radial-gradient(circle,rgba(108,75,255,.6) 0%,rgba(108,75,255,.2) 32%,rgba(108,75,255,0) 66%)}
+.glow.red  {background:radial-gradient(circle,rgba(229,9,20,.62) 0%,rgba(229,9,20,.22) 32%,rgba(229,9,20,0) 66%)}
 .glow.blue {background:radial-gradient(circle,rgba(0,112,209,.62) 0%,rgba(0,112,209,.2) 32%,rgba(0,112,209,0) 66%)}
 .glow.green{background:radial-gradient(circle,rgba(16,160,16,.55) 0%,rgba(16,124,16,.2) 32%,rgba(16,124,16,0) 66%)}
 .glow.cyan {background:radial-gradient(circle,rgba(40,160,255,.5) 0%,rgba(40,120,220,.18) 32%,rgba(40,120,220,0) 66%)}
@@ -51,6 +51,17 @@ img{display:block;user-select:none}
 .w{display:inline-block}
 .muted{color:var(--muted)}
 .hi{position:relative;display:inline-block;vertical-align:top;padding:0 .3em;isolation:isolate;z-index:0}
+#card .face{position:absolute;inset:0;border-radius:inherit;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:linear-gradient(135deg,#2E2C37 0%,#16151B 48%,#0B0A0E 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+#card .face:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,rgba(255,255,255,0) 2px 7px)}
+#card .back{transform:rotateY(180deg)}
+#card .cmark{right:40px;top:36px;width:176px;height:176px;background:transparent}
+#card .clabel{left:58px;bottom:122px;font:22px var(--fl);letter-spacing:6px;color:rgba(255,255,255,.45);white-space:nowrap}
+#card .cname{left:56px;bottom:50px;font:54px var(--fl);color:rgba(255,255,255,.92);white-space:nowrap}
+#card .cname2{right:56px;bottom:46px;font:38px var(--fl);color:rgba(255,255,255,.5);white-space:nowrap}
+#card .cseal{left:250px;top:117px}
+#card .csheen{top:-60%;left:-70%;width:38%;height:220%;transform:rotate(22deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.2),rgba(255,255,255,0))}
+#card .cflat{inset:0;background:#121116;opacity:0}
 .hibg{position:absolute;left:0;right:0;top:.12em;bottom:.02em;border-radius:.26em;background:var(--ink);z-index:-1}
 .white{color:#fff}
 
@@ -103,16 +114,12 @@ img{display:block;user-select:none}
 .st-nav{position:absolute;left:0;right:0;bottom:0;height:86px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:12px}
 .st-nav div{display:flex;flex-direction:column;align-items:center;gap:4px;font:12px var(--fu);color:var(--muted)}
 .st-nav div.on{color:var(--ink)}
+.duo-tile{background:#58CC02;color:#fff;font:400 1px var(--fl)}
 
 /* ---------- stage-scale site components ---------- */
 .tile{position:absolute;background:#fff;border-radius:22%;display:flex;align-items:center;justify-content:center;
   box-shadow:0 0 0 2px rgba(230,228,234,.9),0 28px 50px -22px rgba(18,17,22,.30)}
 .tile img{max-width:62%;max-height:62%;width:auto;height:auto}
-.cat{position:absolute;inset:0;border-radius:22%;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -14px 30px rgba(0,0,0,.16)}
-.cat svg{width:50%;height:50%;position:relative;z-index:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.18))}
-.cat:after{content:'';position:absolute;inset:0;background:radial-gradient(120% 80% at 25% 0%,rgba(255,255,255,.3),rgba(255,255,255,0) 55%)}
-.st-hero .hero-art{position:absolute;left:40px;top:30px;width:128px;height:128px}
-.st-card .card-art{position:relative;width:132px;height:132px}
 .tile .lbl{position:absolute;top:104%;left:-40%;right:-40%;text-align:center;font:500 40px var(--fh);color:#fff;white-space:nowrap}
 .card{position:absolute;background:#fff;border-radius:56px;box-shadow:0 0 0 2px var(--line),0 50px 100px -40px rgba(18,17,22,.45)}
 .card .im{position:absolute;left:16px;right:16px;top:16px;border-radius:44px;background:var(--tile);display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -141,7 +148,7 @@ img{display:block;user-select:none}
   <div class="wipe bgD" id="w5"></div>
   <div class="wipe bgL" id="w6"></div>
   <div class="wipe bgL" id="w7"></div>
-  <div class="glow violet" id="gHero"></div>
+  <div class="glow red" id="gRed"></div>
   <div class="glow blue" id="gBlue"></div>
   <div class="glow green" id="gGreen"></div>
   <div class="glow cyan" id="gCyan"></div>
@@ -150,14 +157,30 @@ img{display:block;user-select:none}
   <!-- ===================== S1 HOOK ===================== -->
   <section class="scene" id="s1">
     <div class="abs" id="s1-sheen" style="left:-400px;top:180px;width:1880px;height:1460px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(255,255,255,0))"></div>
-    <div class="full bgD" id="hookDark"></div>
     <div class="full" id="s1-cam">
+      <div class="full" id="cardScene" style="perspective:1900px;perspective-origin:540px 1060px">
+        <div class="abs" id="cardShadow" style="left:200px;top:1352px;width:680px;height:110px;border-radius:50%;background:radial-gradient(closest-side,rgba(18,17,22,.34),rgba(18,17,22,0))"></div>
+        <div class="abs" id="card" style="left:180px;top:853px;width:720px;height:454px;border-radius:44px;transform-style:preserve-3d">
+          <div class="face front">
+            <div class="ib cmark"></div>
+            <div class="abs ltr clabel">PREMIUM SUBSCRIPTION</div>
+            <div class="abs ltr cname">IB Store</div>
+            <div class="abs csheen"></div>
+            <div class="abs cflat"></div>
+          </div>
+          <div class="face back">
+            <svg class="abs cseal" viewBox="0 0 220 220" width="220" height="220"><circle id="sealRing" cx="110" cy="110" r="94" fill="none" stroke="#fff" stroke-width="7"/><path id="sealCheck" d="M68 114l28 28 56-60" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="abs ltr cname2">IB Store</div>
+            <div class="abs csheen"></div>
+            <div class="abs cflat"></div>
+          </div>
+        </div>
+      </div>
       <div class="abs" id="uni" style="left:0;top:0;width:10px;height:10px;border-radius:29px;background:var(--ink);opacity:0"></div>
-      <div class="hl" id="s1-a" style="top:704px;font-size:112px"><span class="wm"><span class="w">مو</span></span> <span class="wm"><span class="w">كل</span></span> <span class="wm"><span class="w">اشتراك</span></span> <span class="wm" id="s1-cheap"><span class="w muted">رخيص</span></span></div>
-      <div class="hl" id="s1-b" style="top:872px;font-size:112px"><span class="wm"><span class="w muted">يعني</span></span> <span class="hi" id="s1-safe"><span class="hibg"></span><span class="wm"><span class="w">مضمون</span></span></span></div>
-      <div class="abs ltr" id="s1-plus" style="left:0;top:0;width:64px;text-align:center;font:104px/1 var(--fl);color:var(--muted);opacity:0">+</div>
+      <div class="hl" id="s1-a" style="top:380px;font-size:112px"><span class="wm"><span class="w">مو</span></span> <span class="wm"><span class="w">كل</span></span> <span class="wm"><span class="w">اشتراك</span></span> <span class="wm" id="s1-cheap"><span class="w muted">رخيص</span></span></div>
+      <div class="hl" id="s1-b" style="top:540px;font-size:112px"><span class="wm"><span class="w muted">يعني</span></span> <span class="hi" id="s1-safe"><span class="hibg"></span><span class="wm"><span class="w">مضمون</span></span></span></div>
+      <div class="abs ltr" id="s1-plus" style="left:0;top:0;width:64px;text-align:center;font:104px/1 var(--fl);color:#fff;opacity:0">+</div>
     </div>
-    <div class="full" id="hookFlash" style="background:#F7F6F9;opacity:0;pointer-events:none"></div>
   </section>
 
   <!-- ===================== S2 the store (camera pulls back from the logo) ===================== -->
@@ -167,18 +190,18 @@ img{display:block;user-select:none}
     </div>
   </section>
 
-  <!-- ===================== S3 HERO (movies & series — original category art) ===================== -->
+  <!-- ===================== S3 NETFLIX HERO ===================== -->
   <section class="scene" id="s3">
     <div class="full" id="s3-streaks"></div>
     <div class="full" id="s3-cam">
-      <div class="abs" id="heroTile" style="left:330px;top:440px;width:420px;height:420px;border-radius:22%;box-shadow:0 60px 140px -30px rgba(108,75,255,.75)"></div>
-      <div class="abs" id="heroShine" style="left:330px;top:440px;width:420px;height:420px;border-radius:22%;overflow:hidden;pointer-events:none">
-        <div class="abs" id="heroShineBar" style="top:-200px;left:-300px;width:150px;height:900px;transform:rotate(18deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.45),rgba(255,255,255,0))"></div>
+      <img id="nfN" class="abs" src="assets/logos/netflix_hd.png" style="left:338px;top:420px;width:404px;height:719px">
+      <div class="abs" id="nfShine" style="left:338px;top:420px;width:404px;height:719px;overflow:hidden;-webkit-mask:url('assets/logos/netflix_hd.png') center/100% 100% no-repeat;mask:url('assets/logos/netflix_hd.png') center/100% 100% no-repeat">
+        <div class="abs" id="nfShineBar" style="top:-200px;left:-300px;width:160px;height:1200px;transform:rotate(18deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))"></div>
       </div>
-      <div class="hl white" id="s3-word" style="top:1010px;font-size:132px">أفلام ومسلسلات</div>
-      <div class="pill" id="s3-pill" style="left:50%;top:1250px;height:96px;padding:0 20px 0 40px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);color:#fff;font:48px var(--fl);direction:ltr">
-        <span>Ultra HD</span>
-        <span style="background:var(--ac);color:#fff;border-radius:16px;padding:6px 16px 4px;font-size:38px">4K</span>
+      <div class="hl white" id="s3-word" style="top:1180px;font-size:168px">نتفلكس</div>
+      <div class="pill" id="s3-pill" style="left:50%;top:1440px;height:96px;padding:0 20px 0 40px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);color:#fff;font:48px var(--fl);direction:ltr">
+        <span>Netflix Premium</span>
+        <span style="background:var(--nf);color:#fff;border-radius:16px;padding:6px 16px 4px;font-size:38px">4K</span>
       </div>
       <div id="s3-sats"></div>
     </div>

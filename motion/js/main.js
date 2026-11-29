@@ -107,7 +107,7 @@ const Z = { '#bgBase': 0, '#s1': 10, '#s2': 20, '#w1': 25, '#gRed': 26, '#s3': 3
   '#w3': 55, '#gWhite': 56, '#s7': 60, '#w4': 65, '#s8': 70, '#w5': 72, '#gBlue': 73, '#gGreen': 73, '#gCyan': 73, '#s9': 75,
   '#w6': 78, '#s11': 80, '#s12': 90, '#taps': 100, '#grain': 110 };
 Object.entries(Z).forEach(([s, z]) => { $(s).style.zIndex = z; });
-wipe('#w1', 4.6, 540, 1290, 0.5, 'power2.inOut');   // → dark  (Netflix)
+wipe('#w1', 4.64, 540, 1290, 0.5, 'power2.inOut');   // → dark  (Netflix)
 wipe('#w2', 7.04, 540, 640, 0.42, 'power2.out');     // → light (app wall)
 hideAt(7.9, '#w1', '#w2');
 wipe('#w7', 9.34, 540, 630, 0.55);                  // light iris clears the app wall
@@ -124,7 +124,7 @@ hideAt(26.8, '#w5', '#w6');
  * "مو كل اشتراك رخيص / يعني مضمون" — رخيص in grey, مضمون gets the brand
  * highlight (same language as "الحقيقي" at the end of the film). */
 gsap.set('#s1', { autoAlpha: 1 });
-tl.set('#s1', { autoAlpha: 0 }, 3.9);
+tl.set('#s1', { autoAlpha: 0 }, 4.0);
 tl.fromTo('#s1-sheen', { x: -240, opacity: 0.6 }, { x: 240, opacity: 1, duration: 3.9, ease: 'sine.inOut' }, 0);
 tl.fromTo('#s1-cam', { scale: 1 }, { scale: 1.022, duration: 2.3, ease: 'sine.inOut' }, 0);
 tl.to('#s1-cam', { scale: 1, duration: 0.6, ease: 'power3.inOut' }, 2.3);
@@ -142,29 +142,44 @@ tl.to('#s1-safe .hibg', { scaleX: 1, duration: 0.55, ease: 'expo.inOut' }, 1.94)
 tl.to('#s1-safe .w', { color: '#ffffff', duration: 0.25, ease: 'none' }, 2.14);
 sfx(1.94, 'whoosh', 0.35);
 
-/* ------------------- "احنا نوفر لك الاثنين": the brand between the two promises */
+/* ------------------- "احنا نوفر لك الاثنين": the two promises become ONE line,
+ * one ink box stretches across both, and that same box becomes the IB logo. */
 show('#s2', 2.3, 5.08);
 // everything but the two key words dissolves upward
 tl.to([s1A[0], s1A[1], s1A[2], s1B[0]].map(w => w.parentElement),
   { y: -36, opacity: 0, filter: 'blur(10px)', duration: 0.36, ease: 'power2.in', stagger: 0.02 }, 2.24);
-// رخيص settles above the logo, مضمون below it
-const ctr = n => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
-const cCheap = ctr($('#s1-cheap')), cSafe = ctr($('#s1-safe'));
-const LOGO = { x: 540, y: 900 };
-tl.to('#s1-cheap', { x: LOGO.x - cCheap.x, y: 668 - cCheap.y, scale: 0.78, duration: 0.75, ease: 'power3.inOut' }, 2.4);
-tl.to('#s1-cheap .w', { color: '#121116', duration: 0.5, ease: 'none' }, 2.5);
-tl.to('#s1-safe', { x: LOGO.x - cSafe.x, y: 1134 - cSafe.y, scale: 0.78, duration: 0.75, ease: 'power3.inOut' }, 2.4);
-sfx(2.3, 'whoosh', 0.4);
-// the IB mark draws itself between them on "احنا"
-tl.fromTo('#bigLogo', { scale: 0.9, opacity: 0, filter: 'blur(12px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out' }, 2.6);
-tl.fromTo('#bigLogo .mi', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.5, ease: 'power2.inOut' }, 2.66);
-tl.fromTo('#bigLogo .mb1', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.55, ease: 'power2.inOut' }, 2.78);
-tl.fromTo('#bigLogo .mb2', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, ease: 'power2.inOut' }, 2.9);
-sfx(2.6, 'impact', 0.4);
-// "الاثنين" — both promises fold into the brand
-tl.to('#s1-cheap', { x: LOGO.x - cCheap.x, y: LOGO.y - cCheap.y, scale: 0.22, opacity: 0, filter: 'blur(10px)', duration: 0.5, ease: 'power2.in' }, 3.28);
-tl.to('#s1-safe', { x: LOGO.x - cSafe.x, y: LOGO.y - cSafe.y, scale: 0.22, opacity: 0, filter: 'blur(10px)', duration: 0.5, ease: 'power2.in' }, 3.32);
-sfx(3.28, 'whoosh', 0.5);
+// layout of the united line "رخيص + مضمون" (measured — fonts are loaded)
+const EM = 112, LINE_Y = 900, LA = 704 + EM * 1.22 / 2, LB = 872 + EM * 1.22 / 2;
+const rC = $('#s1-cheap').getBoundingClientRect(), rS = $('#s1-safe').getBoundingClientRect();
+const wC = rC.width - 0.16 * EM, wS = rS.width, GAP = 30, PW = 64, PADR = 0.3 * EM;
+const total = wS + GAP + PW + GAP + wC;
+// RTL order "مضمون + رخيص": مضمون (with its box) on the right, then +, then رخيص —
+// each word only travels a short way and the paths never cross.
+const R0 = 540 + (total + PADR) / 2;                 // united box spans [R0 - total - PADR, R0]
+const cx = { safe: R0 - wS / 2, plus: R0 - wS - GAP - PW / 2, cheap: R0 - wS - GAP - PW - GAP - wC / 2 };
+const dS = { x: cx.safe - (rS.left + wS / 2), y: LINE_Y - LB };
+const dC = { x: cx.cheap - (rC.left + rC.width / 2), y: LINE_Y - LA };
+const LOGO = { x: 540, y: LINE_Y };
+tl.to('#s1-cheap', { x: dC.x, y: dC.y, duration: 0.52, ease: 'power3.inOut' }, 2.62);        // …then رخيص, so they never touch
+tl.to('#s1-safe', { x: dS.x, y: dS.y, duration: 0.6, ease: 'power3.inOut' }, 2.36);          // moves first…
+sfx(2.4, 'whoosh', 0.4);
+gsap.set('#s1-plus', { left: cx.plus - PW / 2, top: LINE_Y - 58, width: PW });
+tl.fromTo('#s1-plus', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.25)' }, 2.88);
+sfx(2.88, 'pop', 0.35);
+// the highlight behind مضمون is handed to a stage-level box at the same place
+const box0 = { left: rS.left + dS.x, top: rS.top + 0.12 * EM + dS.y, width: wS, height: rS.height - 0.14 * EM, borderRadius: 0.26 * EM };
+gsap.set('#uni', { ...box0, opacity: 0 });
+tl.set('#uni', { opacity: 1 }, 3.12);
+tl.set('#s1-safe .hibg', { opacity: 0 }, 3.12);
+// "الاثنين" — one box stretches across both promises, both turn white
+tl.to('#uni', { left: R0 - total - PADR, width: total + PADR, duration: 0.42, ease: 'power3.inOut' }, 3.28);   // grows right→left
+tl.to('#s1-plus', { color: '#ffffff', duration: 0.2, ease: 'none' }, 3.38);
+tl.to('#s1-cheap .w', { color: '#ffffff', duration: 0.2, ease: 'none' }, 3.5);
+sfx(3.28, 'whoosh', 0.45);
+// "بموقع" — the words dissolve and the same box becomes the IB logo square
+tl.to(['#s1-cheap', '#s1-plus', '#s1-safe'], { opacity: 0, filter: 'blur(8px)', duration: 0.2, ease: 'power1.in' }, 3.62);
+tl.to('#uni', { left: LOGO.x - 120, top: LOGO.y - 120, width: 240, height: 240, borderRadius: 66, duration: 0.38, ease: 'power3.inOut' }, 3.62);
+sfx(3.62, 'whoosh', 0.5);
 
 /* ================================================ S2 — the website (3.6–4.8) */
 function chip(n, label) { return `<span class="chip"><span class="ic"><img src="assets/chips/${n}.png"></span>${label}</span>`; }
@@ -190,23 +205,26 @@ buildSite($('#ph2'));
 // "بموقع واحد" — one camera move: pull back from the logo, which is the
 // header logo of the store; the site materialises around it.
 // header logo centre in the phone (natural layout) = (810.4, 417.7), size 68.66
-const P = '#ph1 ', K = 240 / 68.66;
+const P = '#ph1 ', K = 240 / 68.66, T_LOGO = 4.0;
 const ph1Logo = $(P + '.st-logo');
+// the ink square (#uni) is swapped for the store's header logo at the same size & place
 gsap.set(ph1Logo, { opacity: 0 });
-tl.set(ph1Logo, { opacity: 1 }, 3.7);
-tl.set('#bigLogo', { opacity: 0 }, 3.7);
+tl.set(ph1Logo, { opacity: 1 }, T_LOGO);
+gsap.set(P + '.st-logo .mark', { opacity: 0, scale: 0.84, transformOrigin: '50% 50%' });
+tl.to(P + '.st-logo .mark', { opacity: 1, scale: 1, duration: 0.34, ease: 'back.out(1.25)' }, T_LOGO);
+sfx(T_LOGO, 'impact', 0.35);
 gsap.set('#ph1z', { transformOrigin: '810.4px 417.7px' });
-tl.fromTo('#ph1z', { x: LOGO.x - 810.4, y: LOGO.y - 417.7, scale: K }, { x: 0, y: 0, scale: 1, duration: 0.78, ease: 'expo.inOut' }, 3.7);
-sfx(3.68, 'whoosh', 0.7);
+tl.fromTo('#ph1z', { x: LOGO.x - 810.4, y: LOGO.y - 417.7, scale: K }, { x: 0, y: 0, scale: 1, duration: 0.56, ease: 'expo.inOut' }, T_LOGO + 0.04);
+sfx(T_LOGO + 0.02, 'whoosh', 0.6);
 const siteParts = ['.st-status', '.st-bell', '.st-search', '.st-hero', '.st-dots', '.st-tabs', '.st-chips', '.st-card.c1', '.st-card.c2', '.st-nav'].map(s => P + s);
-tl.fromTo(siteParts, { opacity: 0 }, { opacity: 1, duration: 0.42, ease: 'power1.inOut', stagger: 0.018 }, 3.86);
-tl.fromTo([P + '.bezel', P + '.island'], { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power1.inOut' }, 3.84);
-tl.fromTo([P + '.scr', P + '.site'], { backgroundColor: 'rgba(245,244,247,0)' }, { backgroundColor: 'rgba(245,244,247,1)', duration: 0.4, ease: 'none' }, 3.84);
+tl.fromTo(siteParts, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.inOut', stagger: 0.012 }, T_LOGO + 0.1);
+tl.fromTo([P + '.bezel', P + '.island'], { opacity: 0 }, { opacity: 1, duration: 0.32, ease: 'power1.inOut' }, T_LOGO + 0.08);
+tl.fromTo([P + '.scr', P + '.site'], { backgroundColor: 'rgba(245,244,247,0)' }, { backgroundColor: 'rgba(245,244,247,1)', duration: 0.3, ease: 'none' }, T_LOGO + 0.08);
 // the Netflix card lifts, and the dark iris opens from it
-tl.to(P + '.st-card.c1', { scale: 1.03, boxShadow: '0 22px 46px -14px rgba(229,9,20,.5)', duration: 0.3, ease: 'power2.out' }, 4.38);
+tl.to(P + '.st-card.c1', { scale: 1.03, boxShadow: '0 22px 46px -14px rgba(229,9,20,.5)', duration: 0.2, ease: 'power2.out' }, 4.46);
 // zoom-through into the Netflix card while the dark iris opens from it
-tl.to('#s2-cam', { scale: 3.2, transformOrigin: '540px 1300px', opacity: 0, duration: 0.4, ease: 'power3.in' }, 4.6);
-sfx(4.56, 'riser', 0.8);
+tl.to('#s2-cam', { scale: 3.2, transformOrigin: '540px 1300px', opacity: 0, duration: 0.4, ease: 'power3.in' }, 4.64);
+sfx(4.6, 'riser', 0.8);
 
 /* =========================================== S3 — Netflix hero (4.76–7.16) */
 show('#s3', 4.78, 7.62);
@@ -228,10 +246,10 @@ tl.to('#gRed', { opacity: 0, scale: 0.6, duration: 0.5, ease: 'power2.in' }, 7.0
 }
 gsap.set('#s3-cam', { transformOrigin: '540px 640px' });
 tl.fromTo('#s3-cam', { scale: 1 }, { scale: 1.06, duration: 2.27, ease: 'none' }, 4.78);
-tl.fromTo('#nfN', { scale: 0.42, y: 380, opacity: 0, filter: 'blur(14px)' }, { scale: 1, y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.82, ease: 'expo.out' }, 4.82);
-sfx(4.82, 'impact', 1);
+tl.fromTo('#nfN', { scale: 0.42, y: 380, opacity: 0, filter: 'blur(14px)' }, { scale: 1, y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.82, ease: 'expo.out' }, 4.86);
+sfx(4.86, 'impact', 1);
 gsap.set('#nfShine', { opacity: 1 });
-tl.fromTo('#nfShine', { scale: 0.42, y: 380 }, { scale: 1, y: 0, duration: 0.82, ease: 'expo.out' }, 4.82);
+tl.fromTo('#nfShine', { scale: 0.42, y: 380 }, { scale: 1, y: 0, duration: 0.82, ease: 'expo.out' }, 4.86);
 tl.fromTo('#nfShineBar', { x: 0 }, { x: 900, duration: 0.8, ease: 'power2.inOut' }, 5.05);
 const s3w = split($('#s3-word'));
 rise(s3w, 4.86, { d: 0.8 });

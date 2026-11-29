@@ -1,58 +1,65 @@
 # IB Store — Promo Reel (Motion Graphics)
 
 إعلان موشن جرافيك عمودي (1080×1920، 60fps) لموقع **[ibstore.online](https://www.ibstore.online)**،
-مبني على نفس ألوان وخطوط وواجهة الموقع، ومركّز على نتفلكس، ومتزامن كلمة بكلمة مع التعليق الصوتي.
+بنفس ألوان وخطوط وواجهة الموقع، متزامن كلمة بكلمة مع التعليق الصوتي — ونسخة **آمنة للإعلانات**:
+بدون أي شعار أو اسم أو هوية بصرية لشركة ثانية (كل المنتجات معروضة بفئات وأيقونات أصلية).
 
 A vertical (9:16, 60 fps) motion-graphics reel for IB Store, built from the site's own design
-tokens, fonts and product images, with the Netflix offer as the hero, synced word-by-word
-to the supplied voice-over.
+tokens and fonts, synced word-by-word to the supplied voice-over. The visuals contain **no
+third-party logos, names or brand styling** — products are shown as original category art.
 
 ## Output
 
-`dist/ibstore_reel.mp4` — H.264 High / AAC 256k, 1080×1920, 60 fps, BT.709, ~39 s,
-loudness −12.5 LUFS (true peak ≤ −1 dBTP), real motion blur (3 sub-frames per frame, 180° shutter).
+| File | Visuals | Voice |
+|---|---|---|
+| `dist/ibstore_reel_ads.mp4` | brand-free | brand names removed from the voice (music bed kept) — **for paid ads** |
+| `dist/ibstore_reel.mp4` | brand-free | original voice-over |
+
+H.264 High / AAC 256k, 1080×1920, 60 fps, BT.709, 39 s, −12.5 LUFS (true peak ≤ −1 dBTP),
+real motion blur (3 sub-frames per frame, 180° shutter).
 
 ## How it is made
 
 | Piece | What |
 |---|---|
-| `index.html` | Stage (1080×1920), CSS using the site tokens (`--bg #F5F4F7`, `--ink #121116`, `--muted #6E6B76`, `--line #E6E4EA`…) and a pixel-faithful recreation of the store UI (header, search, hero banner, tabs, chips, product cards, product page, bottom nav). |
-| `js/main.js` | One paused GSAP timeline. Every scene is keyed to word timings from the voice-over; `window.__seek(t)` renders any frame deterministically. Also exports the sound-effect cue list. |
+| `index.html` | Stage (1080×1920), CSS using the site tokens (`--bg #F5F4F7`, `--ink #121116`, `--muted #6E6B76`, `--line #E6E4EA`…), a recreation of the store UI with neutral content. |
+| `js/main.js` | One paused GSAP timeline keyed to the voice-over word timings; `window.__seek(t)` renders any frame deterministically. `CAT` + `catArt()` draw the original category tiles (movies, music, games, design, AI, languages…). Exports the sound-effect cue list. |
 | `tools/render.js` | Serves the page, opens N headless Chromium workers and screenshots every sub-frame. |
-| `tools/sfx.py` | Synthesises all effects from scratch (whooshes, pops, typing, impacts, chime, logo sting), adds a short reverb and mixes them under the voice. |
-| `tools/build.sh` | Whole pipeline → `out/ibstore_reel.mp4`. |
-| `tools/cutout.py` | Cuts the product logos out of the store's product tiles (border flood-fill, edge choke, colour decontamination). |
+| `tools/sfx.py` | Synthesises all effects from scratch (whooshes, pops, glitch, impacts, chime, logo sting), short reverb, mix under the voice. |
+| `tools/clean_voice.py` | Demucs vocal/music split; mutes the vocals only where brand names are spoken, keeps the music bed. |
+| `tools/build.sh` | Whole pipeline → MP4 (`VOICE=…` picks the voice track, `SKIP_RENDER=1` reuses frames). |
 | `assets/voice_words.json` | Word timestamps of the voice-over (Whisper large-v3). |
 
-Fonts: **SA Hazm** + **Thmanyah Sans** (the site's own fonts, used for all recreated UI) and
-**IBM Plex Sans Arabic** (OFL) for the big kinetic headlines. Product images come from the store.
+Fonts: **SA Hazm** + **Thmanyah Sans** (the site's own fonts, for the recreated UI) and
+**IBM Plex Sans Arabic** (OFL) for the big kinetic headlines.
 
 ## Rebuild
 
 ```bash
-npm install                          # gsap (already vendored in vendor/)
-pip install numpy scipy              # for tools/sfx.py
-bash tools/build.sh                  # → out/ibstore_reel.mp4
+npm install                                   # gsap (already vendored in vendor/)
+pip install numpy scipy                       # tools/sfx.py
+bash tools/build.sh frames out/ibstore_reel.mp4
+VOICE=assets/audio/voiceover_clean.wav SKIP_RENDER=1 bash tools/build.sh frames out/ibstore_reel_ads.mp4
 ```
 
-Preview in a browser: serve the folder (`npx serve .`) and open `index.html` (plays in real
-time; `index.html?t=12.5` freezes a frame).
+Preview: serve the folder (`npx serve .`) and open `index.html` (real time; `index.html?t=12.5`
+freezes a frame).
 
 ## Scene map (seconds)
 
 | t | Voice | Visual |
 |---|---|---|
-| 0.0 | مو كل اشتراك رخيص… يعني مضمون | Quiet editorial type on a soft moving light: رخيص in grey, مضمون gets the ink highlight |
-| 2.3 | احنا نوفر لك الاثنين | مضمون and رخيص glide onto one line "مضمون + رخيص"; on "الاثنين" the ink box stretches across both, then the same box morphs into the IB logo square |
-| 3.7 | بموقع واحد | One camera pull-back: the logo becomes the store's header logo while the site materialises around it |
-| 4.4 | نتفلكس، شاهد، كابكات، دولينغو | Netflix card lifts → dark iris → Netflix hero (red light), Shahid / CapCut / Duolingo dock around it |
-| 7.1 | كل التطبيقات اللي ببالك واللي تعجبك | 3D wall of every app in the store, Netflix tile in front |
-| 9.5 | بأسعار تنافسية | Netflix product page: prices count up, "وفّر" badges |
-| 10.8 | وتفعيل سريع ومباشر | "أضف للسلة" tapped → progress → "تم التفعيل" |
+| 0.0 | مو كل اشتراك رخيص… يعني مضمون | Dark scroll-stopper: words slam in on the beat, "رخيص" glitches, a flash flips to the bright brand theme on "مضمون" (ink highlight) |
+| 2.3 | احنا نوفر لك الاثنين | "مضمون + رخيص" on one line; the ink box stretches across both, then morphs into the IB logo square |
+| 3.9 | بموقع واحد | Camera pulls back from the logo into the store (neutral products) |
+| 4.6 | (list of apps) | Dark iris into a movies & series hero (original violet play tile), three more categories dock on the beats |
+| 7.1 | كل التطبيقات اللي ببالك واللي تعجبك | 3D wall of category tiles, IB logo tile in front |
+| 9.5 | بأسعار تنافسية | Product page: prices count up, "وفّر" badges |
+| 10.8 | وتفعيل سريع ومباشر | "أضف للسلة" → progress → "تم التفعيل" |
 | 12.5 | والأهم… ضمان حقيقي بعد الشراء | Dark: shield draws, check, "بعد الشراء" |
 | 15.0 | وإذا صار عندك سؤال… فريقنا موجود | Support chat, typing indicator, reply, "بأسرع وقت" |
 | 19.9 | وعروضنا مو بس للتطبيقات | Store category tabs |
-| 21.5 | بلايستيشن، Xbox، ألعاب Steam، أونلاين وأوفلاين | Dark: PS Plus / Game Pass / Steam cards, online ↔ offline toggle |
-| 26.1 | يعني كل اشتراكاتك بمكان واحد وبأسعار تنافسية | Apps glide into the phone, real price tags appear |
-| 29.2 | موقع IB Store هو الحل الحقيقي… | Mirror of the opening: one camera push into the store's header logo, then "IB Store" and "الحل الحقيقي" (ink highlight) |
-| 33.9 | زور موقعنا والرابط موجود بالبايو | Calm end card: the link as clean text with a drawn underline, "الرابط بالبايو ↑", one soft light pass over the logo |
+| 21.5 | (gaming) أونلاين وأوفلاين | Dark: console / online / PC game cards, online ↔ offline toggle |
+| 26.1 | يعني كل اشتراكاتك بمكان واحد وبأسعار تنافسية | Categories glide into the phone, price tags appear |
+| 29.2 | موقع IB Store هو الحل الحقيقي… | One camera push into the store's logo, "IB Store", "الحل الحقيقي" |
+| 33.9 | زور موقعنا والرابط موجود بالبايو | Calm end card: the link with a drawn underline, "الرابط بالبايو ↑" |

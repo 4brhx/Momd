@@ -1,8 +1,23 @@
 [
  {
   "t": 0,
-  "type": "swell",
-  "gain": 0.8
+  "type": "impact",
+  "gain": 0.6
+ },
+ {
+  "t": 0.88,
+  "type": "glitch",
+  "gain": 0.9
+ },
+ {
+  "t": 1.4,
+  "type": "riser",
+  "gain": 0.6
+ },
+ {
+  "t": 1.72,
+  "type": "impact",
+  "gain": 1
  },
  {
   "t": 1.94,

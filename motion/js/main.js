@@ -55,11 +55,12 @@ function split(el) {
   el.innerHTML = words.map(w => `<span class="wm"><span class="w">${w}</span></span>`).join(' ');
   return $$('.w', el);
 }
+// hidden words sit 135% outside their mask so tall Arabic dots never peek through
 function rise(ws, t, o = {}) {
-  tl.fromTo(ws, { yPercent: 118 }, { yPercent: 0, duration: o.d ?? 0.75, ease: o.ease ?? 'expo.out', stagger: o.st ?? 0 }, t);
+  tl.fromTo(ws, { yPercent: 135 }, { yPercent: 0, duration: o.d ?? 0.75, ease: o.ease ?? 'expo.out', stagger: o.st ?? 0 }, t);
 }
 function sink(ws, t, o = {}) {
-  tl.to(ws, { yPercent: -118, duration: o.d ?? 0.42, ease: o.ease ?? 'power3.in', stagger: o.st ?? 0 }, t);
+  tl.to(ws, { yPercent: -135, duration: o.d ?? 0.42, ease: o.ease ?? 'power3.in', stagger: o.st ?? 0 }, t);
 }
 /** reveal words one by one at the spoken times */
 function speak(ws, times, o = {}) { ws.forEach((w, i) => rise(w, times[i] - (o.lead ?? 0.06), o)); }

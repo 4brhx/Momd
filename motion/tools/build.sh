@@ -37,7 +37,7 @@ ffmpeg -hide_banner -loglevel error -stats -y \
   -framerate $((FPS * SUB)) -i "$FRAMES/%06d.jpg" -i out/mix.wav \
   -filter_complex "[0:v]tmix=frames=$SUB,select='eq(mod(n\,$SUB)\,$((SUB - 1)))',setpts=N/$FPS/TB,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]" \
   -map "[v]" -map 1:a -r $FPS \
-  -c:v libx264 -preset slow -crf 16 -profile:v high -level 4.2 -tune film \
+  -c:v libx264 -preset slow -crf 17 -maxrate 20M -bufsize 40M -profile:v high -level 4.2 -tune animation \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
   -c:a aac -b:a 256k -ar 48000 -ac 2 \
   -movflags +faststart -shortest "$OUT"

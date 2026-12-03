@@ -5,18 +5,17 @@ Hand-drawn red / white / black reel built from "photo + line drawing" cards.
 
 Look & structure follow a reference reel: frame-by-frame animation on twos
 (12 drawings per second inside a 24 fps file), boiling hand-drawn lines,
-organic red blobs, black spray dots, hand-lettered words and an infinite-zoom
-loop (the video ends by zooming into the "pupil" it starts from).
+organic red blobs, black spray dots and an infinite-zoom loop (the video ends
+by zooming into the "pupil" it starts from). No text anywhere.
 
 Each input image is a 4:5 card: photo on the top half, line drawing (dark
 lines on cream paper) on the bottom half. Image 1 must be the planter with the
 8-point star (it plays the "eye"); images 2-11 are shown in the given order.
 
-Needs numpy, scipy, Pillow (with libraqm for Arabic shaping) and two Google
-Fonts in FONT_DIR: Marhey.ttf and Vibes.ttf.
+Needs numpy, scipy and Pillow.
 
 usage:
-  python3 make_reel.py --images 1.jpg ... 11.jpg --fonts FONT_DIR --out OUT_DIR
+  python3 make_reel.py --images 1.jpg ... 11.jpg --out OUT_DIR
           [--units 0-119] [--cache CACHE_DIR]
 Writes OUT_DIR/u_000.png ... (one PNG per drawing; each is held for 2 frames).
 See render.sh for the full pipeline (frames + soundtrack + MP4).
@@ -26,7 +25,7 @@ import math
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
 # --------------------------------------------------------------------------
@@ -46,11 +45,6 @@ ORANGE = np.array([232, 54, 30], np.float32)
 DARKRED = np.array([168, 18, 27], np.float32)
 
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
-
-# words (Arabic, hand-lettered)
-TITLE_PARTS = ["شبا", "بيك"]     # = "شبابيك", split where the letters don't join
-WORD_A = "حديد"
-WORD_B = "ذاكرة"
 
 # where the ironwork sits inside each photo: (center x, center y, width) in px
 PHOTO_META = {
@@ -352,7 +346,7 @@ def posterize(rgb, seed):
 
 
 class Assets:
-    def __init__(self, image_paths, font_dir, cache_dir):
+    def __init__(self, image_paths, cache_dir):
         os.makedirs(cache_dir, exist_ok=True)
         self.lines, self.photo_rgb = [], []
         for i, p in enumerate(image_paths):
@@ -392,86 +386,6 @@ class Assets:
         self.box_bounds = (float(xb.min()), float(yb.min()), float(xb.max()), float(yb.max()))
         self.p_star, self.p_box, self.p_fill = Layer(star), Layer(box), Layer(fill)
         self.p_size = (a0.shape[1], a0.shape[0])
-        # words
-        tm, gaps, gy = self._title_mask(TITLE_PARTS, os.path.join(font_dir, 'Marhey.ttf'), 300, 270, 6.5)
-        self.title = Layer(tm)
-        self.title_gap = (gaps[0], gy)
-        rows = np.nonzero(tm.max(1) > 0.3)[0]
-        self.title_mid = float(rows.min() + rows.max()) / 2.0
-        self.word_a = self._text(WORD_A, os.path.join(font_dir, 'Marhey.ttf'), 260)
-        self.word_b = self._text(WORD_B, os.path.join(font_dir, 'Vibes.ttf'), 260)
-
-    @staticmethod
-    def _title_mask(parts, font_path, size, gap, k, dot_k=1.25):
-        """Word split in parts (RTL order) with a gap for the blob; the letter
-        bodies are stretched tall (k) while the dots keep their shape."""
-        ft = ImageFont.truetype(font_path, size, layout_engine=ImageFont.Layout.RAQM)
-        tmp = ImageDraw.Draw(Image.new('L', (8, 8)))
-        boxes = [tmp.textbbox((0, 0), p, font=ft, anchor='ls', direction='rtl', language='ar') for p in parts]
-        asc = -min(b[1] for b in boxes)
-        desc = max(b[3] for b in boxes)
-        pad = 24
-        Wt = sum(b[2] - b[0] for b in boxes) + gap * (len(parts) - 1) + 2 * pad
-        Ht = asc + desc + 2 * pad
-        im = Image.new('L', (Wt, Ht), 0)
-        d = ImageDraw.Draw(im)
-        x, gaps = pad, []
-        for idx, (p, b) in enumerate(reversed(list(zip(parts, boxes)))):
-            d.text((x - b[0], pad + asc), p, font=ft, anchor='ls', fill=255, direction='rtl', language='ar')
-            x += b[2] - b[0]
-            if idx < len(parts) - 1:
-                gaps.append(x + gap / 2)
-                x += gap
-        m = np.asarray(im, np.float32) / 255.0
-        lab, n = ndi.label(m > 0.3)
-        areas = ndi.sum(np.ones_like(m), lab, index=np.arange(1, n + 1))
-        big_ids = [i + 1 for i, a in enumerate(areas) if a > 0.12 * areas.max()]
-        body = m * ndi.binary_dilation(np.isin(lab, big_ids), iterations=2)
-        # baseline band = rows where the connecting strokes run across the word
-        cov = body.sum(1)
-        band = np.nonzero(cov > 0.5 * cov.max())[0]
-        b0, b1 = float(band.min()), float(band.max() + 1)
-        kA, kB, kC = k, 1.15, 1.6
-
-        def fwd(y):  # source row -> output row
-            y = np.asarray(y, np.float64)
-            return np.where(y < b0, y * kA,
-                            np.where(y < b1, b0 * kA + (y - b0) * kB,
-                                     b0 * kA + (b1 - b0) * kB + (y - b1) * kC))
-        Hs = int(math.ceil(float(fwd(Ht))))
-        Y = np.arange(Hs, dtype=np.float64)
-        A0 = b0 * kA
-        A1 = A0 + (b1 - b0) * kB
-        ysrc = np.where(Y < A0, Y / kA, np.where(Y < A1, b0 + (Y - A0) / kB, b1 + (Y - A1) / kC))
-        yy, xx = np.meshgrid(ysrc, np.arange(Wt, dtype=np.float64), indexing='ij')
-        out = ndi.map_coordinates(body, [yy, xx], order=1, mode='constant', cval=0.0).astype(np.float32)
-        for i in range(n):
-            if (i + 1) in big_ids:
-                continue
-            ys, xs = ndi.find_objects((lab == i + 1).astype(np.int32))[0]
-            y0, y1 = max(0, ys.start - 3), min(Ht, ys.stop + 3)
-            x0, x1 = max(0, xs.start - 3), min(Wt, xs.stop + 3)
-            crop = m[y0:y1, x0:x1] * ndi.binary_dilation(lab[y0:y1, x0:x1] == i + 1, iterations=2)
-            ch = int(round((y1 - y0) * dot_k))
-            crop = np.asarray(Image.fromarray(crop).resize((x1 - x0, ch), Image.BICUBIC), np.float32)
-            ny0 = int(round(float(fwd((y0 + y1) / 2)) - ch / 2))
-            ny0 = max(0, min(Hs - ch, ny0))
-            out[ny0:ny0 + ch, x0:x1] = np.maximum(out[ny0:ny0 + ch, x0:x1], crop)
-        out = np.clip(out, 0, 1)
-        body_cy = float((np.arange(Hs) * out.sum(1)).sum() / (out.sum() + 1e-6))
-        return out, gaps, body_cy
-
-    @staticmethod
-    def _text(word, font_path, size, pad=30):
-        ft = ImageFont.truetype(font_path, size, layout_engine=ImageFont.Layout.RAQM)
-        tmp = ImageDraw.Draw(Image.new('L', (8, 8)))
-        bb = tmp.textbbox((0, 0), word, font=ft, direction='rtl', language='ar')
-        w = bb[2] - bb[0] + 2 * pad
-        h = bb[3] - bb[1] + 2 * pad
-        im = Image.new('L', (w, h), 0)
-        ImageDraw.Draw(im).text((pad - bb[0], pad - bb[1]), word, font=ft, fill=255,
-                                direction='rtl', language='ar')
-        return Layer(np.asarray(im, np.float32) / 255.0)
 
     def poster(self, i, variant):
         key = (i, variant)
@@ -682,64 +596,25 @@ class Reel:
         comp(canvas, ink.alpha(), BLACK)
         return canvas
 
-    # ---------------- title (beats 8-9) -----------------------------------------
-    def title(self, k, rng):
-        """k = 0..9"""
-        A = self.A
-        canvas = np.empty((H, W, 3), np.float32)
-        canvas[:] = WHITE
-        t = A.title
-        # beat 8: hold (slight drift); beat 9: push into the blob in the gap
-        if k < 5:
-            g = 1.0 + 0.01 * k
-        else:
-            g = 1.05 + 0.75 * ((k - 4) / 5.0) ** 2
-        s = 1040.0 / t.w * g
-        gx, gy = A.title_gap
-        # word centred vertically in the frame; the push-in is centred on the blob
-        bx = 540 + rng.normal(0, 4)
-        by = 960 - (A.title_mid - gy) * (1040.0 / t.w) + rng.normal(0, 4)
-        cx = bx - (gx - t.w / 2) * s + rng.normal(0, 3)
-        cy = by - (gy - t.h / 2) * s + rng.normal(0, 3)
-        a = place(t, cx, cy, s, rng.normal(0, 0.006), 1.0, 1.0, disp_field(rng, 8, 2.6, 300, 45))
-        a = rough_edges(a, rng, 0.5, 4, 2.6)
-        # small red blob sitting in the gap between the two halves of the word
-        b = Blob(bx, by, 92 * g, 124 * g, 2.0, rng.normal(0, 0.06), make_harm(rng, 0.05))
-        halo = b.alpha(grow=14)
-        a = a * (1 - halo)
-        # brush texture: orange/red with black streaks + pale scratches
-        base = lerp_color(RED, ORANGE, np.clip(0.5 + 0.5 * smooth_noise(rng, 200), 0, 1))
-        blk = streak_tex(rng, density=0.24, vcell=90, hcell=3, mod=1.1)
-        col = lerp_color(base, BLACK, blk)
-        scr = streak_tex(rng, density=0.05, vcell=120, hcell=2, mod=0.2)
-        col = lerp_color(col, PINK, scr * 0.85)
-        comp(canvas, a, col)
-        comp(canvas, b.alpha(), RED)
-        sc = 0.17 * g
-        draw_lines(canvas, A.p_box, bx, by + 8 * g, sc, rng, color_in=WHITE, boil=(1.0, 0.5), double=0.6)
-        st = place(A.p_star, bx, by - 6 * g, sc, 0, 1, 1, disp_field(rng, 1, 0.5), pivot=A.star_c)
-        comp(canvas, st, WHITE)
-        ink = Ink()
-        spray_blob(ink, rng, b, clusters=2, count=(40, 100), dist=14)
-        comp(canvas, ink.alpha(), BLACK)
-        return canvas
-
-    # ---------------- drawing cards (beats 10-21) -------------------------------
+    # ---------------- drawing cards (beats 8-21) --------------------------------
+    # the first card lands on the drop (beat 8); 2-beat and 1-beat cards alternate,
+    # then three quick ones run into the outro. `punch` = drawing index of the close-up.
+    FIRST_CARD_BEAT = 8
     BLOCKS = [
-        dict(img=1, beats=1, mode='normal', width=900, off=(-25, -30), tilt=-0.03, punch=3),
+        dict(img=1, beats=2, mode='normal', width=900, off=(-25, -30), tilt=-0.03, punch=5),
         dict(img=2, beats=1, mode='pan', width=1640, pan=(260, -260)),
-        dict(img=3, beats=2, mode='normal', width=820, off=(15, -150), tilt=0.02, word='a', punch=7),
+        dict(img=3, beats=2, mode='normal', width=820, off=(15, -40), tilt=0.02, punch=7),
         dict(img=4, beats=1, mode='close', width=1380, off=(0, 20)),
-        dict(img=5, beats=1, mode='normal', width=760, off=(45, 90), tilt=0.04, punch=3),
+        dict(img=5, beats=2, mode='normal', width=760, off=(45, 90), tilt=0.04, punch=8),
         dict(img=6, beats=1, mode='normal', width=940, off=(-35, -25), tilt=-0.02),
-        dict(img=7, beats=2, mode='fullred', width=1120, word='b', punch=6),
+        dict(img=7, beats=2, mode='fullred', width=1120, punch=6),
         dict(img=8, beats=1, mode='pan', width=1760, pan=(-300, 300)),
         dict(img=9, beats=1, mode='normal', width=860, off=(35, 70), tilt=0.03, punch=2),
         dict(img=10, beats=1, mode='normal', width=900, off=(0, -10)),
     ]
 
     def block_at(self, beat):
-        b0 = 10
+        b0 = self.FIRST_CARD_BEAT
         for blk in self.BLOCKS:
             if b0 <= beat < b0 + blk['beats']:
                 return blk, b0
@@ -787,7 +662,6 @@ class Reel:
         jx, jy = rng.normal(0, 8), rng.normal(0, 8)
         rot = blk.get('tilt', 0.0) + rng.normal(0, 0.008)
         harm = [(kk, a * rng.uniform(0.75, 1.25), p + rng.normal(0, 0.22)) for kk, a, p in harm_block]
-        blob_base = Blob(cx + jx, cy + jy, rx * push, ry * push, nexp, rot, harm)
         punch = (j == blk.get('punch', -1))
         if punch:
             # close-up on a detail: the blob swallows the frame
@@ -837,38 +711,7 @@ class Reel:
             yv = rng.uniform(300, H - 300)
             wobbly_line(ink, rng, -20, yv, W + 20, yv + rng.normal(0, 30), width=1.6, wob=2)
         comp(canvas, ink.alpha(), BLACK)
-        # words
-        if blk.get('word') == 'a' and j >= 3:
-            self.word_a(canvas, rng, blob_base, B, j)
-        if blk.get('word') == 'b' and j >= 3:
-            self.word_b(canvas, rng, j)
         return canvas
-
-    def word_a(self, canvas, rng, blob, B, j):
-        t = self.A.word_a
-        pop = 1.0 if j > 3 else 0.9
-        tw = 760 * pop
-        s = tw / t.w
-        cx = 540 + rng.normal(0, 5)
-        cy = blob.cy + blob.ry * 0.93 + rng.normal(0, 5)
-        a = place(t, cx, cy, s, rng.normal(-0.06, 0.01), 1.0, 1.2, disp_field(rng, 6, 2.0, 220, 40))
-        a = rough_edges(a, rng, 0.4, 4, 2.6)
-        blk = streak_tex(rng, density=0.16, vcell=60, hcell=3)
-        pnk = streak_tex(rng, density=0.08, vcell=50, hcell=3)
-        out_col = lerp_color(lerp_color(RED, ORANGE, np.clip(0.5 + 0.5 * smooth_noise(rng, 150), 0, 1)), BLACK, blk)
-        in_col = lerp_color(BLACK, PINK, pnk * 0.9)
-        comp(canvas, a, lerp_color(out_col, in_col, B))
-
-    def word_b(self, canvas, rng, j):
-        t = self.A.word_b
-        tw = 560 * (1.0 if j > 3 else 0.92)
-        s = tw / t.w
-        cx = 330 + rng.normal(0, 5)
-        cy = 1610 + rng.normal(0, 5)
-        a = place(t, cx, cy, s, rng.normal(-0.04, 0.01), 1.0, 1.0, disp_field(rng, 4, 1.5, 200, 40))
-        a2 = place(t, cx + rng.normal(0, 2), cy + rng.normal(0, 2), s, rng.normal(-0.04, 0.01), 1.0, 1.0,
-                   disp_field(rng, 4, 1.5, 200, 40))
-        comp(canvas, np.maximum(a, a2 * 0.8), WHITE)
 
     # ---------------- outro (beats 22-23) -----------------------------------------
     def shrink(self, k, rng):
@@ -931,8 +774,6 @@ class Reel:
             c = self.eye(u, rng)
         elif beat == 7:
             c = self.takeover(k, rng)
-        elif beat <= 9:
-            c = self.title((beat - 8) * UPB + k, rng)
         elif beat <= 21:
             c = self.card(beat, k, rng)
         elif beat == 22:
@@ -958,13 +799,12 @@ def parse_units(spec):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--images', nargs='+', required=True)
-    ap.add_argument('--fonts', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--cache', default=None)
     ap.add_argument('--units', default='')
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    assets = Assets(args.images, args.fonts, args.cache or os.path.join(args.out, '_cache'))
+    assets = Assets(args.images, args.cache or os.path.join(args.out, '_cache'))
     reel = Reel(assets)
     for u in parse_units(args.units):
         reel.render(u).save(os.path.join(args.out, f"u_{u:03d}.png"), compress_level=1)

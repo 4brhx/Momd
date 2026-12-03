@@ -5,10 +5,12 @@ Original 10 s soundtrack for the reel (loops seamlessly).
 
 144 BPM, 24 beats; one drawing change per beat in the main section.
 Intro (beats 0-7): drone + oud-like plucks in maqam Hijaz on D, following the
-"eye" looking around. Drop (beat 8): impact under the title. Beats 10-21:
-four-on-the-floor + darbuka teks + bass + oud riff; a metal "iron" hit on the
-word "حديد", a bell on "ذاكرة", whips on the punch-ins, shutter clicks on the
-photo flashes. Beat 22: zoom-out sweep; beat 23: riser back into the start.
+"eye" looking around. Drop (beat 8): impact on the first photo flash.
+Beats 10-21: four-on-the-floor + darbuka teks + bass + oud riff; a metal
+"iron" hit on the close-up of card 3, a bell when the full-red lattice
+appears, whips on the punch-ins, shutter clicks on the photo flashes.
+Beat 22: zoom-out sweep; beat 23: riser back into the start.
+The cue points below follow Reel.BLOCKS in make_reel.py.
 
 The score is rendered twice and the second pass is kept, so reverb tails from
 the end wrap into the beginning: the file loops without a seam.
@@ -277,7 +279,7 @@ def score(dry, wet, side, off):
     dry.add(whoosh(b(1), 400, 9000, rise=True), off + b(7), 0.30)
     dry.add(sweep(b(1), 220, 880, 1.5), off + b(7), 0.08)
 
-    # ---------------- drop: title impact (beat 8) ----------------
+    # ---------------- drop: first card's photo flash (beat 8) ----------------
     dry.add(kick(0.9, 170, 38), off + b(8), 0.95)
     side.append(off + b(8))
     crash = highpass(rng.standard_normal(int(1.6 * SR)), 3500) * env_exp(int(1.6 * SR), 0.45, 0.001)
@@ -320,18 +322,19 @@ def score(dry, wet, side, off):
                 dry.add(p, t0 + b(h * 0.5), 0.26, -0.2)
                 wet.add(p, t0 + b(h * 0.5), 0.12)
     # photo flashes = shutter clicks on block starts
-    for bt in (10, 11, 12, 14, 15, 16, 17, 19, 20, 21):
+    for bt in (8, 10, 11, 13, 14, 16, 17, 19, 20, 21):
         dry.add(shutter(), off + b(bt) + 0.004, 0.14, 0.5)
-    # words
+    # iron hit on the close-up of card 3 (drawing 62)
     c = clang(415.0, 2.4)
-    dry.add(c, off + 63 / 12.0, 0.34, 0.15)
-    wet.add(c, off + 63 / 12.0, 0.25)
+    dry.add(c, off + 62 / 12.0, 0.34, 0.15)
+    wet.add(c, off + 62 / 12.0, 0.25)
+    # bells when the white lattice appears on full red (drawing 87)
     bl = bell(NOTE['A5'], 2.0)
-    dry.add(bl, off + 88 / 12.0, 0.22, -0.2)
-    wet.add(bl, off + 88 / 12.0, 0.22)
-    dry.add(bell(NOTE['D5'], 1.6), off + 88 / 12.0 + b(0.5), 0.12, 0.2)
+    dry.add(bl, off + 87 / 12.0, 0.22, -0.2)
+    wet.add(bl, off + 87 / 12.0, 0.22)
+    dry.add(bell(NOTE['D5'], 1.6), off + 87 / 12.0 + b(0.5), 0.12, 0.2)
     # punch-in whips
-    for u in (53, 67, 78, 91, 102):
+    for u in (45, 62, 78, 91, 102):
         dry.add(whoosh(0.16, 1500, 7000, rise=True), off + u / 12.0 - 0.14, 0.2, 0.0)
 
     # ---------------- outro ----------------

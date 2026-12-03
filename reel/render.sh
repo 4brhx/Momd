@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Full pipeline: frames -> soundtrack -> MP4 (1080x1920, 24 fps, 10 s loop).
-# usage: ./render.sh FONT_DIR IMG1 IMG2 ... IMG11
-#   FONT_DIR must contain Marhey.ttf and Vibes.ttf (Google Fonts).
+# usage: ./render.sh IMG1 IMG2 ... IMG11
 #   IMG1 = planter with the star; IMG2..IMG11 = the other cards, in order.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-fonts="$1"; shift
 work="$(mktemp -d)"
-python3 "$here/make_reel.py" --images "$@" --fonts "$fonts" --out "$work/frames" --cache "$work/cache"
+trap 'rm -rf "$work"' EXIT
+python3 "$here/make_reel.py" --images "$@" --out "$work/frames" --cache "$work/cache"
 python3 "$here/make_audio.py" "$work/track.wav"
 ffmpeg -v error -y -framerate 12 -i "$work/frames/u_%03d.png" -i "$work/track.wav" \
   -filter_complex "[0:v]fps=24,format=yuv420p[v]" -map "[v]" -map 1:a \

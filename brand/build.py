@@ -105,6 +105,23 @@ def build_logos():
     jobs.append(dict(src=out('logo', 'kadash-avatar.svg'), out=out('logo', 'kadash-avatar.png'), w=1080, h=1080,
                      bg=True))
     raster(jobs)
+    build_logo_grounds()
+
+
+LOGO_GROUNDS = [('kadash-stamp', WHITE), ('kadash-wordmark-red', WHITE), ('kadash-wordmark-black', WHITE),
+                ('kadash-wordmark-white', RED), ('kadash-symbol', WHITE), ('kadash-lockup', WHITE)]
+
+
+def build_logo_grounds():
+    """The transparent logo PNGs again on a solid ground with clear space around them (phones
+    show transparent PNGs on black): white, and the white wordmark on red."""
+    for name, ground in LOGO_GROUNDS:
+        im = Image.open(out('logo', name + '.png')).convert('RGBA')
+        pad = round(0.12 * max(im.size))
+        bg = Image.new('RGBA', (im.width + 2 * pad, im.height + 2 * pad), ground)
+        bg.alpha_composite(im, (pad, pad))
+        tag = 'on-red' if ground == RED else 'on-white'
+        bg.convert('RGB').save(out('logo', f'{name}-{tag}.png'), optimize=True)
 
 
 # ---------------------------------------------------------------------------

@@ -2,14 +2,15 @@
 # -*- coding: utf-8 -*-
 """
 Build every asset of the كدش identity: logos, icons, social templates, print
-mock-ups, a brand board, the launch posts, the animated logo (with sound) and the brand guide (PDF).
+mock-ups, a brand board, the launch posts, the "why a website" posts, the
+animated logo (with sound) and the brand guide (PDF).
 
 usage:
   python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--work DIR] [--only a,b]
     FONT_DIR     ReadexPro-400/600/700.ttf and PlaypenSansArabic-700.ttf (Google Fonts, OFL)
     REEL_CACHE   the reel's cache (card_XX.npz, poster_XX_V.png), see ../reel/make_reel.py --cache
     REEL_FRAMES  the reel's drawings (u_000.png ...) used in the profile preview
-    --only       any of: logos, drawings, icons, templates, print, profile, board, launch, motion, guide
+    --only       any of: logos, drawings, icons, templates, print, profile, board, launch, why, motion, guide
 Needs numpy, scipy, Pillow, node + playwright (raster.js) and ffmpeg.
 """
 import argparse
@@ -709,6 +710,30 @@ def launch_post(cfg):
     return page(LW, LH, svg_layer(LW, LH, inner) + txt)
 
 
+def grid_preview(sections, name):
+    """Profile grid preview, posts/<name>.png: sections = [(label, rows)], each row three post
+    PNGs (names in posts/) from left to right, shown with the grid's 3:4 crop and thin gutters."""
+    gap, cw = 4, (LW - 80 - 2 * 4) / 3
+    ch, crop = cw * 4 / 3, (LW - LH * 3 / 4) / 2          # the grid shows the middle 1012.5 px of each post
+    k = cw / (LW - 2 * crop)
+
+    def row(files, top):
+        cells = ''.join(f'<div style="width:{cw:.2f}px;height:{ch:.2f}px;overflow:hidden;flex:none">'
+                        f'<img src="{file_url(out("posts", f))}" style="display:block;width:{LW * k:.2f}px;'
+                        f'height:{LH * k:.2f}px;margin-left:{-crop * k:.2f}px"></div>' for f in files)
+        return f'<div class="abs" style="left:40px;top:{top}px;display:flex;gap:{gap}px;direction:ltr">{cells}</div>'
+    lab = 'font:600 30px/1 \'Readex Pro\';color:#0B0707'
+    body, top = '', 96
+    for i, (label, rows) in enumerate(sections):
+        body += f'<div class="abs" style="right:40px;top:{top - 56:.0f}px;{lab}">{label}</div>'
+        for j, files in enumerate(rows):
+            body += row(files, top + j * (ch + gap))
+        top += len(rows) * ch + (len(rows) - 1) * gap + 112
+    H = int(top - 112 + 40)
+    write(work('preview', name + '.html'), page(LW, H, body, bg='#ffffff'))
+    raster([dict(src=work('preview', name + '.html'), out=out('posts', name + '.png'), w=LW, h=H, bg=True)])
+
+
 def build_launch():
     jobs = []
     for cfg in LAUNCH:
@@ -716,23 +741,146 @@ def build_launch():
         write(src, launch_post(cfg))
         jobs.append(dict(src=src, out=out('posts', f'launch-{cfg["n"]}.png'), w=LW, h=LH, bg=True))
     raster(jobs)
-    # preview: the top row of the profile grid (3:4 crop, thin gutters) in both reading directions
-    gap, cw = 4, (LW - 80 - 2 * 4) / 3
-    ch, crop = cw * 4 / 3, (LW - LH * 3 / 4) / 2          # the grid shows the middle 1012.5 px of each post
-    k = cw / (LW - 2 * crop)
+    # preview: the top row of the profile grid in both reading directions
+    posts = [f'launch-{n}.png' for n in (1, 2, 3)]
+    grid_preview([('انستغرام بالعربي', [posts]), ('انستغرام بالإنجليزي', [posts[::-1]])], 'launch-grid-preview')
 
-    def row(order, top):
-        cells = ''.join(f'<div style="width:{cw:.2f}px;height:{ch:.2f}px;overflow:hidden;flex:none">'
-                        f'<img src="{file_url(out("posts", f"launch-{n}.png"))}" style="display:block;width:{LW * k:.2f}px;'
-                        f'height:{LH * k:.2f}px;margin-left:{-crop * k:.2f}px"></div>' for n in order)
-        return f'<div class="abs" style="left:40px;top:{top}px;display:flex;gap:{gap}px;direction:ltr">{cells}</div>'
-    lab = 'font:600 30px/1 \'Readex Pro\';color:#0B0707'
-    body = (f'<div class="abs" style="right:40px;top:40px;{lab}">انستغرام بالعربي</div>' + row((1, 2, 3), 96) +
-            f'<div class="abs" style="right:40px;top:{96 + ch + 56:.0f}px;{lab}">انستغرام بالإنجليزي</div>' +
-            row((3, 2, 1), 96 + ch + 112))
-    H2 = int(96 + 2 * ch + 112 + 40)
-    write(work('launch', 'preview.html'), page(LW, H2, body, bg='#ffffff'))
-    raster([dict(src=work('launch', 'preview.html'), out=out('posts', 'launch-grid-preview.png'), w=LW, h=H2, bg=True)])
+
+# ---------------------------------------------------------------------------
+# "why a website" posts: three standalone posts in an editorial layout: a kicker
+# over a pencil rule, a big numeral, the headline and a short body in Iraqi
+# dialect, then one drawing in a red blob (white inside it, black where it leaves).
+# Publish 3 first and 1 last: 1 is then the newest (first in the feed) and the row
+# reads 1-2-3 in both grids (right-to-left in Arabic, left-to-right in English).
+NBSP = ' '
+NUM_DX = {'١': 0.0, '٢': 30.5, '٣': 35.0}   # Readex Pro 700 digits: ink centre right of the advance centre (per 1000)
+WHY = [
+    dict(n=1, kind='clock', seed=111, blob=(555, 990, 335, 228, 2.15, -0.04),
+         spray=[(170, 170, 0.2, 22), (342, 110, 0.18, 16)], arcs=[(26, 0.55, 1.07)],
+         title=('مشروعك', 'ما يسدّ'),
+         body=(f'الـ{NBSP}<b>Website</b> يشتغل ٢٤ ساعة،', 'الزبون يدخل، يشوف شغلك', 'ويطلب حتى وانت نايم.'),
+         note=dict(text='حتى بنص الليل', x=100, y=742, arrow=((232, 800), (300, 850), (382, 846)))),
+    dict(n=2, kind='badge', seed=112, blob=(540, 958, 262, 262, 2.0, 0.0),
+         spray=[(160, 200, 0.22, 24), (346, 120, 0.2, 18)], arcs=[(296, 0.7, 1.08)],
+         title=('الزبون', 'يثق بيك'),
+         body=('المشروع اللي عنده <b>Website</b> خاص بيه', 'يبين محترف وثابت،', 'والزبون يرتاح يتعامل وياه.'),
+         note=dict(text='شكل محترف', x=100, y=742, arrow=((206, 800), (262, 846), (330, 826)))),
+    dict(n=3, kind='search', seed=113, blob=(590, 985, 330, 225, 2.1, 0.05),
+         spray=[(172, 170, 0.2, 22), (354, 110, 0.18, 16)], arcs=[(300, 0.6, 1.07)],
+         title=('زبائن جدد', 'من Google'),
+         body=(f'اللي يدوّر على شغلك بـ{NBSP}Google', f'يوصل للـ{NBSP}<b>Website</b> مالتك مباشرة،', 'حتى لو ما يعرفك من قبل.'),
+         note=dict(text='لگاك!', x=150, y=726, arrow=((210, 786), (250, 840), (324, 858)))),
+]
+
+
+def crescent(cx, cy, r, off=(0.42, -0.3), k=0.86, n=48):
+    """Closed crescent moon: a disc minus a smaller disc shifted by off * r."""
+    o1 = np.array([cx, cy], float)
+    o2 = o1 + r * np.asarray(off, float)
+    r2, d = k * r, float(np.hypot(*(r * np.asarray(off, float))))
+    al = math.acos((r * r - r2 * r2 + d * d) / (2 * d * r))
+    t0 = math.atan2(o2[1] - o1[1], o2[0] - o1[0])
+    outer = arc(o1, r, r, t0 + al, t0 + 2 * math.pi - al, n)
+    b0 = math.atan2(*(outer[-1] - o2)[::-1])
+    b1 = math.atan2(*(outer[0] - o2)[::-1])
+    for b1 in (b1 + 2 * math.pi * m for m in (-1, 0, 1)):  # the inner arc runs through the side facing o1
+        mid = o2 + r2 * np.array([math.cos((b0 + b1) / 2), math.sin((b0 + b1) / 2)])
+        if abs(b1 - b0) < 2 * math.pi and np.hypot(*(mid - o1)) < r:
+            break
+    return np.vstack([outer, arc(o2, r2, r2, b0, b1, n)[1:-1]])
+
+
+def why_drawing(kind, rng):
+    """(lines, heavy lines, filled shapes) for one post, in post pixels."""
+    def hand(pts, closed=False):
+        return wobble(np.asarray(pts, float), rng, 1.3, 130.0, step=2.0, closed=closed)
+    if kind == 'clock':                     # open all night: the dial at ten to twelve, the moon outside
+        cx, cy, R = 585.0, 925.0, 190.0
+
+        def at(h, r):                       # point on the dial at hour h (12 at the top)
+            a = h / 12 * 2 * math.pi
+            return cx + r * math.sin(a), cy - r * math.cos(a)
+        lines = [hand(disc(cx, cy, R, 120), True), hand(seg(P(cx, cy), P(*at(10, 0.64 * R)))),
+                 hand(seg(P(cx, cy), P(*at(11 + 50 / 60, 0.46 * R))))]
+        fills = [diamond(rng, *at(h, 0.8 * R), *((11.0, 14.0) if h % 6 == 0 else (14.0, 11.0))) for h in (12, 3, 6, 9)]
+        fills += [disc(*at(h, 0.8 * R), 5.0, 16) for h in (1, 2, 4, 5, 7, 8, 10, 11)]
+        fills += [disc(cx, cy, 17.0), wobble(crescent(222, 636, 50.0), rng, 0.5, 60.0, closed=True, step=1.5),
+                  diamond(rng, 312, 596, 7.0, 9.0), diamond(rng, 290, 672, 5.0, 6.5)]
+        return lines, [], fills
+    if kind == 'badge':                     # the brand star as a verified badge
+        cx, cy, R = 540.0, 958.0, 232.0
+        lines = [hand(star_polygon(cx, cy, R), True)]
+        heavy = [hand(join(seg(P(cx - 96, cy + 2), P(cx - 28, cy + 70)), seg(P(cx - 28, cy + 70), P(cx + 104, cy - 72))))]
+        return lines, heavy, []
+    # search: a magnifier that found the star
+    cx, cy, R = 500.0, 900.0, 150.0
+    lines = [hand(disc(cx, cy, R, 100), True),
+             hand(arc(P(cx, cy), 0.72 * R, 0.72 * R, math.radians(196), math.radians(246), 24))]
+    a = math.radians(45)
+    heavy = [hand(seg(P(cx + (R + 2) * math.cos(a), cy + (R + 2) * math.sin(a)),
+                      P(cx + 462 * math.cos(a), cy + 462 * math.sin(a))))]
+    fills = [wobble(star_polygon(cx, cy, 58.0), rng, 0.8, 60.0, closed=True, step=1.0)]
+    return lines, heavy, fills
+
+
+def why_post(cfg):
+    rng = np.random.default_rng(cfg['seed'])
+    red = cfg['kind'] == 'badge'            # the middle post is all red: its drawing is white everywhere
+    cx, cy, rx, ry, n, rot = cfg['blob']
+    blob = Blob(cx, cy, rx, ry, n, rot, make_harm(rng, 0.05, 0.0022))
+    lines, heavy, fills = why_drawing(cfg['kind'], rng)
+
+    def ink(color):
+        return (f'<g fill="none" stroke="{color}" stroke-linecap="round" stroke-linejoin="round">'
+                + ''.join(f'<path d="{path_d(p)}" stroke-width="{BAR}"/>' for p in lines)
+                + ''.join(f'<path d="{path_d(p)}" stroke-width="{1.7 * BAR}"/>' for p in heavy)
+                + f'</g><g fill="{color}">' + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
+    k = cfg['n']
+    if red:
+        inner = f'<rect width="{LW}" height="{LH}" fill="{RED}"/>' + ink(WHITE)
+    else:
+        outline = path_d(blob.outline(), True)
+        inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>'
+                 f'<defs><clipPath id="win{k}"><path d="{outline}"/></clipPath>'
+                 f'<clipPath id="wout{k}"><path d="M-60 -60H{LW + 60}V{LH + 60}H-60Z {outline}" clip-rule="evenodd"/>'
+                 f'</clipPath></defs><path d="{outline}" fill="{RED}"/>'
+                 f'<g clip-path="url(#wout{k})">{ink(BLACK)}</g><g clip-path="url(#win{k})">{ink(WHITE)}</g>')
+    # header: the post's number in the brand star at the start of a pencil rule, the question above it
+    num, bx, by, br, fs = '١٢٣'[k - 1], 140.0, 150.0, 44.0, 48
+    rule = wobble(seg(P(bx + br + 20, by), P(LW - 96, by), 120), rng, 0.8, 170.0, step=3.0)
+    star = wobble(star_polygon(bx, by, br), rng, 0.5, 60.0, closed=True, step=1.0)
+    inner += (marks(rng, blob, cfg['spray'], cfg['arcs'], width=2.6) + pencil_arrow(rng, *cfg['note']['arrow'])
+              + f'<path d="{path_d(rule)}" fill="none" stroke="{BLACK}" stroke-width="2.4" stroke-linecap="round"/>'
+              + f'<path d="{path_d(star, True)}" fill="{WHITE if red else RED}"/>'
+              + f'<text x="{bx - NUM_DX[num] * fs / 1000:.1f}" y="{by + 0.3305 * fs:.1f}" text-anchor="middle" '
+              f'font-family="Readex Pro" font-weight="700" font-size="{fs}" fill="{RED if red else WHITE}">{num}</text>'
+              + sig_bottom_left(WHITE if red else BLACK, LW, LH, 150, 90))
+    ink_c, accent = (WHITE, BLACK) if red else (BLACK, RED)
+    t1, t2 = cfg['title']
+    nt = cfg['note']
+    txt = (f'<div class="abs" style="right:96px;top:84px;font:600 32px/1.3 \'Readex Pro\';color:{ink_c}">'
+           f'ليش مشروعك يحتاج <span style="color:{accent}">Website</span>؟</div>'
+           f'<div class="abs" style="right:96px;top:186px;text-align:right;font:700 116px/1.08 \'Readex Pro\';'
+           f'letter-spacing:-1px"><div style="color:{ink_c}">{t1}</div><div style="color:{accent}">{t2}</div></div>'
+           f'<div class="abs" style="right:96px;top:470px;text-align:right;white-space:nowrap;'
+           f'font:400 38px/1.7 \'Readex Pro\';color:{ink_c}">' + ''.join(f'<div>{t}</div>' for t in cfg['body']) + '</div>'
+           f'<div class="abs" style="left:{nt["x"]}px;top:{nt["y"]}px;white-space:nowrap;'
+           f'font:700 32px/1.3 \'Playpen Sans Arabic\';color:{BLACK}">{nt["text"]}</div>')
+    return page(LW, LH, svg_layer(LW, LH, inner) + txt, css='b{font-weight:600}')
+
+
+def build_why():
+    jobs = []
+    for cfg in WHY:
+        src = work('why', f'why-{cfg["n"]}.html')
+        write(src, why_post(cfg))
+        jobs.append(dict(src=src, out=out('posts', f'why-website-{cfg["n"]}.png'), w=LW, h=LH, bg=True))
+    raster(jobs)
+    # the profile once these three go up after the launch row
+    why = [f'why-website-{n}.png' for n in (3, 2, 1)]
+    launch = [f'launch-{n}.png' for n in (1, 2, 3)]
+    grid_preview([('انستغرام بالعربي', [why, launch]), ('انستغرام بالإنجليزي', [why[::-1], launch[::-1]])],
+                 'why-website-grid-preview')
 
 
 # ---------------------------------------------------------------------------
@@ -1242,13 +1390,14 @@ def main():
     ap.add_argument('--cache', required=True)
     ap.add_argument('--frames', required=True)
     ap.add_argument('--work', default=None)
-    ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,launch,motion,guide')
+    ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,launch,why,motion,guide')
     A = ap.parse_args()
     tmp = None
     if not A.work:
         tmp = A.work = tempfile.mkdtemp(prefix='kadash-')
     steps = A.only.split(',')
-    for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'launch', 'motion', 'guide'):
+    for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'launch', 'why', 'motion',
+                 'guide'):
         if name in steps:
             if name == 'templates' and not os.path.exists(work('photos', 'riso-06.png')):
                 build_drawings()

@@ -758,30 +758,29 @@ def build_launch():
 
 
 # ---------------------------------------------------------------------------
-# "why a website" posts: a second connected row, editorial this time: the
-# question typed into a search bar, the headline and a short body in Iraqi
-# dialect, then one drawing on the red river (white on the red, black where it
-# leaves it). The river crosses every edge at the launch row's heights, so the
-# three join in any order, like the launch row.
+# "why a website" posts: a second connected row in the launch row's layout: the
+# headline and two lines in Iraqi dialect, then one big drawing on a hill of the
+# red river (white on the red, black where it leaves it). The river crosses every
+# edge at the launch row's heights, so the three join in any order.
 # Publish 3 first and 1 last: 1 is then the newest (first in the feed) and the row
 # reads 1-2-3 in both grids (right-to-left in Arabic, left-to-right in English).
 NBSP = ' '
 WHY = [
-    dict(n=1, kind='clock', seed=111, blob=(585, 965, 300, 200, 2.1, -0.04), dip=(22, 660, 230),
-         spray=[(334, 150, 0.22, 20)], arcs=[(312, 0.42, 1.08)],
+    dict(n=1, kind='clock', seed=111, blob=(560, 880, 410, 270, 2.1, -0.05), dip=(22, 690, 230), at=(560, 815, 225),
+         spray=[(332, 160, 0.22, 20)], arcs=[(312, 0.42, 1.08)],
          title=('مشروعك', 'ما يسدّ'),
-         body=(f'الـ{NBSP}<b>Website</b> يشتغل ٢٤ ساعة،', 'الزبون يدخل، يشوف شغلك', 'ويطلب حتى وانت نايم.'),
-         note=dict(text='حتى بنص الليل', x=100, y=742, arrow=((232, 800), (300, 850), (382, 846)))),
-    dict(n=2, kind='badge', seed=112, blob=(540, 960, 330, 235, 2.0, 0.02), dip=(18, 840, 200),
-         spray=[(330, 160, 0.22, 20)], arcs=[(302, 0.4, 1.08)],
+         body=(f'الـ{NBSP}<b>Website</b> يشتغل ٢٤ ساعة،', 'والزبون يطلب حتى وانت نايم.'),
+         note=dict(text='حتى بنص الليل', x=96, y=470, arrow=((200, 530), (262, 600), (372, 646)))),
+    dict(n=2, kind='badge', seed=112, blob=(540, 880, 420, 270, 2.0, 0.02), dip=(18, 840, 200), at=(540, 845, 255),
+         spray=[(334, 160, 0.22, 20)], arcs=[(306, 0.42, 1.08)],
          title=('الزبون', 'يثق بيك'),
-         body=('المشروع اللي عنده <b>Website</b> خاص بيه', 'يبين محترف وثابت،', 'والزبون يرتاح يتعامل وياه.'),
-         note=dict(text='شكل محترف', x=100, y=742, arrow=((206, 800), (262, 846), (330, 826)))),
-    dict(n=3, kind='search', seed=113, blob=(520, 955, 280, 200, 2.1, 0.05), dip=(24, 300, 220),
-         spray=[(338, 150, 0.2, 18)], arcs=[(300, 0.5, 1.07)],
+         body=(f'من يكون عندك <b>Website</b> خاص بيك،', 'الزبون يشوفك محترف ويرتاح يتعامل وياك.'),
+         note=dict(text='شكل محترف', x=96, y=470, arrow=((190, 530), (246, 600), (336, 648)))),
+    dict(n=3, kind='search', seed=113, blob=(500, 880, 400, 255, 2.1, 0.05), dip=(24, 300, 220), at=(450, 770, 180),
+         spray=[(336, 150, 0.2, 18)], arcs=[(300, 0.5, 1.07)],
          title=('زبائن جدد', 'من Google'),
-         body=(f'اللي يدوّر على شغلك بـ{NBSP}Google', f'يوصل للـ{NBSP}<b>Website</b> مالتك مباشرة،', 'حتى لو ما يعرفك من قبل.'),
-         note=dict(text='لگاك!', x=150, y=726, arrow=((210, 786), (250, 840), (324, 858)))),
+         body=(f'اللي يدوّر على شغلك بـ{NBSP}Google', f'يوصل للـ{NBSP}<b>Website</b> مالتك مباشرة.'),
+         note=dict(text='لگاك!', x=110, y=470, arrow=((150, 530), (190, 600), (290, 630)))),
 ]
 
 
@@ -802,36 +801,34 @@ def crescent(cx, cy, r, off=(0.42, -0.3), k=0.86, n=48):
     return np.vstack([outer, arc(o2, r2, r2, b0, b1, n)[1:-1]])
 
 
-def why_drawing(kind, rng):
-    """(lines, heavy lines, filled shapes) for one post, in post pixels."""
+def why_drawing(kind, rng, cx, cy, R):
+    """(lines, heavy lines, filled shapes) for one post, in post pixels, centred at (cx, cy), size R."""
     def hand(pts, closed=False):
         return wobble(np.asarray(pts, float), rng, 1.3, 130.0, step=2.0, closed=closed)
-    if kind == 'clock':                     # open all night: the dial at ten to twelve, the moon outside
-        cx, cy, R = 585.0, 925.0, 190.0
-
+    if kind == 'clock':                     # open all night: the dial at ten to twelve, the moon in the sky
         def at(h, r):                       # point on the dial at hour h (12 at the top)
             a = h / 12 * 2 * math.pi
             return cx + r * math.sin(a), cy - r * math.cos(a)
         lines = [hand(disc(cx, cy, R, 120), True), hand(seg(P(cx, cy), P(*at(10, 0.64 * R)))),
                  hand(seg(P(cx, cy), P(*at(11 + 50 / 60, 0.46 * R))))]
-        fills = [diamond(rng, *at(h, 0.8 * R), *((11.0, 14.0) if h % 6 == 0 else (14.0, 11.0))) for h in (12, 3, 6, 9)]
-        fills += [disc(*at(h, 0.8 * R), 5.0, 16) for h in (1, 2, 4, 5, 7, 8, 10, 11)]
-        fills += [disc(cx, cy, 17.0), wobble(crescent(222, 636, 50.0), rng, 0.5, 60.0, closed=True, step=1.5),
-                  diamond(rng, 312, 596, 7.0, 9.0), diamond(rng, 290, 672, 5.0, 6.5)]
+        fills = [diamond(rng, *at(h, 0.8 * R), *((12.0, 15.0) if h % 6 == 0 else (15.0, 12.0))) for h in (12, 3, 6, 9)]
+        fills += [disc(*at(h, 0.8 * R), 5.5, 16) for h in (1, 2, 4, 5, 7, 8, 10, 11)]
+        fills += [disc(cx, cy, 19.0), wobble(crescent(190, 232, 56.0), rng, 0.5, 60.0, closed=True, step=1.5),
+                  diamond(rng, 298, 176, 7.0, 9.0), diamond(rng, 286, 292, 5.0, 6.5)]
         return lines, [], fills
     if kind == 'badge':                     # the brand star as a verified badge
-        cx, cy, R = 540.0, 930.0, 225.0
+        s = R / 225.0
         lines = [hand(star_polygon(cx, cy, R), True)]
-        heavy = [hand(join(seg(P(cx - 96, cy + 2), P(cx - 28, cy + 70)), seg(P(cx - 28, cy + 70), P(cx + 104, cy - 72))))]
+        heavy = [hand(join(seg(P(cx - 96 * s, cy + 2 * s), P(cx - 28 * s, cy + 70 * s)),
+                           seg(P(cx - 28 * s, cy + 70 * s), P(cx + 104 * s, cy - 72 * s))))]
         return lines, heavy, []
     # search: a magnifier that found the star
-    cx, cy, R = 480.0, 880.0, 150.0
-    lines = [hand(disc(cx, cy, R, 100), True),
-             hand(arc(P(cx, cy), 0.72 * R, 0.72 * R, math.radians(196), math.radians(246), 24))]
+    lines = [hand(disc(cx, cy, R, 110), True),
+             hand(arc(P(cx, cy), 0.72 * R, 0.72 * R, math.radians(196), math.radians(246), 28))]
     a = math.radians(45)
     heavy = [hand(seg(P(cx + (R + 2) * math.cos(a), cy + (R + 2) * math.sin(a)),
-                      P(cx + 462 * math.cos(a), cy + 462 * math.sin(a))))]
-    fills = [wobble(star_polygon(cx, cy, 58.0), rng, 0.8, 60.0, closed=True, step=1.0)]
+                      P(cx + 3.1 * R * math.cos(a), cy + 3.1 * R * math.sin(a))))]
+    fills = [wobble(star_polygon(cx, cy, 0.39 * R), rng, 0.8, 60.0, closed=True, step=1.0)]
     return lines, heavy, fills
 
 
@@ -840,7 +837,7 @@ def why_post(cfg):
     cx, cy, rx, ry, n, rot = cfg['blob']
     blob = Blob(cx, cy, rx, ry, n, rot, make_harm(rng, 0.05, 0.0022))
     outline, paper = river(rng, blob, cfg['dip'])
-    lines, heavy, fills = why_drawing(cfg['kind'], rng)
+    lines, heavy, fills = why_drawing(cfg['kind'], rng, *cfg['at'])
 
     def ink(color):
         return (f'<g fill="none" stroke="{color}" stroke-linecap="round" stroke-linejoin="round">'
@@ -852,21 +849,13 @@ def why_post(cfg):
              + launch_marks(rng, blob, cfg['spray'], cfg['arcs'], paper) + pencil_arrow(rng, *cfg['note']['arrow']))
     if k == 1:                              # one signature for the row, on the newest post
         inner += sig_bottom_left(BLACK, LW, LH, 150, 90)
-    ink_c, accent = BLACK, RED
     t1, t2 = cfg['title']
     nt = cfg['note']
-    # header: the question typed into a search bar: magnifier, the question, a typing cursor
-    lens = (f'<svg width="36" height="36" viewBox="0 0 36 36" style="flex:none"><g fill="none" stroke="{BLACK}" '
-            f'stroke-width="4" stroke-linecap="round"><circle cx="21" cy="15" r="10"/><path d="M13.5 22.5L5 31"/></g></svg>')
-    txt = (f'<div class="abs" style="right:96px;top:72px;height:76px;box-sizing:border-box;display:flex;'
-           f'align-items:center;gap:16px;padding:0 28px 0 34px;border-radius:38px;background:{PINK};white-space:nowrap;'
-           f'font:600 30px/1 \'Readex Pro\';color:{ink_c}">{lens}'
-           f'<span>ليش مشروعك يحتاج <span style="color:{accent}">Website</span>؟</span>'
-           f'<span style="flex:none;width:3px;height:38px;border-radius:2px;background:{accent};margin-right:-10px"></span></div>'
-           f'<div class="abs" style="right:96px;top:176px;text-align:right;font:700 116px/1.08 \'Readex Pro\';'
-           f'letter-spacing:-1px"><div style="color:{ink_c}">{t1}</div><div style="color:{accent}">{t2}</div></div>'
-           f'<div class="abs" style="right:96px;top:474px;text-align:right;white-space:nowrap;'
-           f'font:400 38px/1.7 \'Readex Pro\';color:{ink_c}">' + ''.join(f'<div>{t}</div>' for t in cfg['body']) + '</div>'
+    txt = ('<div class="abs" style="right:92px;top:86px;text-align:right">'      # the launch row's text block
+           f'<div style="font:700 112px/1.06 \'Readex Pro\';letter-spacing:-1px;color:{BLACK}">{t1}</div>'
+           f'<div style="font:700 112px/1.06 \'Readex Pro\';letter-spacing:-1px;color:{RED}">{t2}</div>'
+           f'<div style="font:400 36px/1.45 \'Readex Pro\';color:{BLACK};margin-top:20px;white-space:nowrap">'
+           + ''.join(f'<div>{t}</div>' for t in cfg['body']) + '</div></div>'
            f'<div class="abs" style="left:{nt["x"]}px;top:{nt["y"]}px;white-space:nowrap;'
            f'font:700 32px/1.3 \'Playpen Sans Arabic\';color:{BLACK}">{nt["text"]}</div>')
     return page(LW, LH, svg_layer(LW, LH, inner) + txt, css='b{font-weight:600}')

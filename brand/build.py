@@ -669,17 +669,34 @@ def pencil_arrow(rng, p0, c, p1):
                    f'stroke-linejoin="round"/>' for q in [pts] + heads)
 
 
+def river(rng, blob, dip):
+    """The river with the post's blob fused on: (outline path, paper(x, y) predicate that is True
+    on white paper clear of the red)."""
+    field, fx, fy = river_field(rng, blob, dip)
+    outline = ' '.join(path_d(lp, True) for lp in outlines(field, fx[0], fy[0], fx[1] - fx[0]))
+
+    def paper(x, y):
+        i = np.clip(np.round((np.asarray(x) - fx[0]) / (fx[1] - fx[0])).astype(int), 0, len(fx) - 1)
+        j = np.clip(np.round((np.asarray(y) - fy[0]) / (fy[1] - fy[0])).astype(int), 0, len(fy) - 1)
+        return field[j, i] > 4.0
+    return outline, paper
+
+
+def river_svg(outline, outside, inside, k):
+    """The red river and a drawing on it: `outside` is clipped to the paper, `inside` to the red."""
+    return (f'<defs><clipPath id="in{k}"><path d="{outline}" clip-rule="evenodd"/></clipPath>'
+            f'<clipPath id="out{k}"><path d="M-60 -60H{LW + 60}V{LH + 60}H-60Z {outline}" clip-rule="evenodd"/>'
+            f'</clipPath></defs>'
+            f'<path d="{outline}" fill="{RED}" fill-rule="evenodd"/>'
+            f'<g clip-path="url(#out{k})">{outside}</g>'
+            f'<g clip-path="url(#in{k})">{inside}</g>')
+
+
 def launch_post(cfg):
     rng = np.random.default_rng(cfg['seed'])
     cx, cy, rx, ry, n, rot = cfg['blob']
     blob = Blob(cx, cy, rx, ry, n, rot, make_harm(rng, 0.065, 0.0022))
-    field, fx, fy = river_field(rng, blob, cfg['dip'])
-    outline = ' '.join(path_d(lp, True) for lp in outlines(field, fx[0], fy[0], fx[1] - fx[0]))
-
-    def paper(x, y):                        # True where the point is on white paper, clear of the red
-        i = np.clip(np.round((np.asarray(x) - fx[0]) / (fx[1] - fx[0])).astype(int), 0, len(fx) - 1)
-        j = np.clip(np.round((np.asarray(y) - fy[0]) / (fy[1] - fy[0])).astype(int), 0, len(fy) - 1)
-        return field[j, i] > 4.0
+    outline, paper = river(rng, blob, cfg['dip'])
     lines, fills = launch_drawing(cfg['kind'], rng)
     lines = [launch_rail(rng)] + lines
 
@@ -690,13 +707,7 @@ def launch_post(cfg):
                 + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
     k = cfg['n']
     nt = cfg['note']
-    inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>'
-             f'<defs><clipPath id="in{k}"><path d="{outline}" clip-rule="evenodd"/></clipPath>'
-             f'<clipPath id="out{k}"><path d="M-60 -60H{LW + 60}V{LH + 60}H-60Z {outline}" clip-rule="evenodd"/>'
-             f'</clipPath></defs>'
-             f'<path d="{outline}" fill="{RED}" fill-rule="evenodd"/>'
-             f'<g clip-path="url(#out{k})">{ink(BLACK, SKETCH_DASH)}</g>'
-             f'<g clip-path="url(#in{k})">{ink(WHITE)}</g>' +
+    inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>' + river_svg(outline, ink(BLACK, SKETCH_DASH), ink(WHITE), k) +
              launch_marks(rng, blob, cfg['spray'], cfg['arcs'], paper) + pencil_arrow(rng, *nt['arrow']))
     if cfg['kind'] == 'site':
         inner += sig_bottom_left(BLACK, LW, LH, 160, 84)
@@ -747,26 +758,28 @@ def build_launch():
 
 
 # ---------------------------------------------------------------------------
-# "why a website" posts: three standalone posts in an editorial layout: a kicker
-# over a pencil rule, a big numeral, the headline and a short body in Iraqi
-# dialect, then one drawing in a red blob (white inside it, black where it leaves).
+# "why a website" posts: a second connected row, editorial this time: a kicker
+# over a pencil rule (the post's number in the brand star), the headline and a
+# short body in Iraqi dialect, then one drawing on the red river (white on the
+# red, black where it leaves it). The river and the rule cross every edge at
+# fixed heights, so the three join in any order, like the launch row.
 # Publish 3 first and 1 last: 1 is then the newest (first in the feed) and the row
 # reads 1-2-3 in both grids (right-to-left in Arabic, left-to-right in English).
 NBSP = ' '
 NUM_DX = {'١': 0.0, '٢': 30.5, '٣': 35.0}   # Readex Pro 700 digits: ink centre right of the advance centre (per 1000)
 WHY = [
-    dict(n=1, kind='clock', seed=111, blob=(555, 990, 335, 228, 2.15, -0.04),
-         spray=[(170, 170, 0.2, 22), (342, 110, 0.18, 16)], arcs=[(26, 0.55, 1.07)],
+    dict(n=1, kind='clock', seed=111, blob=(585, 965, 300, 200, 2.1, -0.04), dip=(22, 660, 230),
+         spray=[(334, 150, 0.22, 20)], arcs=[(312, 0.42, 1.08)],
          title=('مشروعك', 'ما يسدّ'),
          body=(f'الـ{NBSP}<b>Website</b> يشتغل ٢٤ ساعة،', 'الزبون يدخل، يشوف شغلك', 'ويطلب حتى وانت نايم.'),
          note=dict(text='حتى بنص الليل', x=100, y=742, arrow=((232, 800), (300, 850), (382, 846)))),
-    dict(n=2, kind='badge', seed=112, blob=(540, 958, 262, 262, 2.0, 0.0),
-         spray=[(160, 200, 0.22, 24), (346, 120, 0.2, 18)], arcs=[(296, 0.7, 1.08)],
+    dict(n=2, kind='badge', seed=112, blob=(540, 960, 330, 235, 2.0, 0.02), dip=(18, 840, 200),
+         spray=[(330, 160, 0.22, 20)], arcs=[(302, 0.4, 1.08)],
          title=('الزبون', 'يثق بيك'),
          body=('المشروع اللي عنده <b>Website</b> خاص بيه', 'يبين محترف وثابت،', 'والزبون يرتاح يتعامل وياه.'),
          note=dict(text='شكل محترف', x=100, y=742, arrow=((206, 800), (262, 846), (330, 826)))),
-    dict(n=3, kind='search', seed=113, blob=(590, 985, 330, 225, 2.1, 0.05),
-         spray=[(172, 170, 0.2, 22), (354, 110, 0.18, 16)], arcs=[(300, 0.6, 1.07)],
+    dict(n=3, kind='search', seed=113, blob=(520, 955, 280, 200, 2.1, 0.05), dip=(24, 300, 220),
+         spray=[(338, 150, 0.2, 18)], arcs=[(300, 0.5, 1.07)],
          title=('زبائن جدد', 'من Google'),
          body=(f'اللي يدوّر على شغلك بـ{NBSP}Google', f'يوصل للـ{NBSP}<b>Website</b> مالتك مباشرة،', 'حتى لو ما يعرفك من قبل.'),
          note=dict(text='لگاك!', x=150, y=726, arrow=((210, 786), (250, 840), (324, 858)))),
@@ -808,12 +821,12 @@ def why_drawing(kind, rng):
                   diamond(rng, 312, 596, 7.0, 9.0), diamond(rng, 290, 672, 5.0, 6.5)]
         return lines, [], fills
     if kind == 'badge':                     # the brand star as a verified badge
-        cx, cy, R = 540.0, 958.0, 232.0
+        cx, cy, R = 540.0, 930.0, 225.0
         lines = [hand(star_polygon(cx, cy, R), True)]
         heavy = [hand(join(seg(P(cx - 96, cy + 2), P(cx - 28, cy + 70)), seg(P(cx - 28, cy + 70), P(cx + 104, cy - 72))))]
         return lines, heavy, []
     # search: a magnifier that found the star
-    cx, cy, R = 500.0, 900.0, 150.0
+    cx, cy, R = 480.0, 880.0, 150.0
     lines = [hand(disc(cx, cy, R, 100), True),
              hand(arc(P(cx, cy), 0.72 * R, 0.72 * R, math.radians(196), math.radians(246), 24))]
     a = math.radians(45)
@@ -825,9 +838,9 @@ def why_drawing(kind, rng):
 
 def why_post(cfg):
     rng = np.random.default_rng(cfg['seed'])
-    red = cfg['kind'] == 'badge'            # the middle post is all red: its drawing is white everywhere
     cx, cy, rx, ry, n, rot = cfg['blob']
     blob = Blob(cx, cy, rx, ry, n, rot, make_harm(rng, 0.05, 0.0022))
+    outline, paper = river(rng, blob, cfg['dip'])
     lines, heavy, fills = why_drawing(cfg['kind'], rng)
 
     def ink(color):
@@ -836,26 +849,21 @@ def why_post(cfg):
                 + ''.join(f'<path d="{path_d(p)}" stroke-width="{1.7 * BAR}"/>' for p in heavy)
                 + f'</g><g fill="{color}">' + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
     k = cfg['n']
-    if red:
-        inner = f'<rect width="{LW}" height="{LH}" fill="{RED}"/>' + ink(WHITE)
-    else:
-        outline = path_d(blob.outline(), True)
-        inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>'
-                 f'<defs><clipPath id="win{k}"><path d="{outline}"/></clipPath>'
-                 f'<clipPath id="wout{k}"><path d="M-60 -60H{LW + 60}V{LH + 60}H-60Z {outline}" clip-rule="evenodd"/>'
-                 f'</clipPath></defs><path d="{outline}" fill="{RED}"/>'
-                 f'<g clip-path="url(#wout{k})">{ink(BLACK)}</g><g clip-path="url(#win{k})">{ink(WHITE)}</g>')
-    # header: the post's number in the brand star at the start of a pencil rule, the question above it
+    # header: a pencil rule from edge to edge (flat at the edges, where it meets the next post),
+    # the post's number in the brand star on it, the question above it
     num, bx, by, br, fs = '١٢٣'[k - 1], 140.0, 150.0, 44.0, 48
-    rule = wobble(seg(P(bx + br + 20, by), P(LW - 96, by), 120), rng, 0.8, 170.0, step=3.0)
+    xs = np.arange(-40.0, LW + 41.0, 3.0)
+    rule = np.stack([xs, by + seam_fade(xs) * 1.4 * smooth_noise(rng, xs + 40, 170.0)], 1)
     star = wobble(star_polygon(bx, by, br), rng, 0.5, 60.0, closed=True, step=1.0)
-    inner += (marks(rng, blob, cfg['spray'], cfg['arcs'], width=2.6) + pencil_arrow(rng, *cfg['note']['arrow'])
-              + f'<path d="{path_d(rule)}" fill="none" stroke="{BLACK}" stroke-width="2.4" stroke-linecap="round"/>'
-              + f'<path d="{path_d(star, True)}" fill="{WHITE if red else RED}"/>'
-              + f'<text x="{bx - NUM_DX[num] * fs / 1000:.1f}" y="{by + 0.3305 * fs:.1f}" text-anchor="middle" '
-              f'font-family="Readex Pro" font-weight="700" font-size="{fs}" fill="{RED if red else WHITE}">{num}</text>'
-              + sig_bottom_left(WHITE if red else BLACK, LW, LH, 150, 90))
-    ink_c, accent = (WHITE, BLACK) if red else (BLACK, RED)
+    inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>' + river_svg(outline, ink(BLACK), ink(WHITE), f'w{k}')
+             + launch_marks(rng, blob, cfg['spray'], cfg['arcs'], paper) + pencil_arrow(rng, *cfg['note']['arrow'])
+             + f'<path d="{path_d(rule)}" fill="none" stroke="{BLACK}" stroke-width="2.4" stroke-linecap="round"/>'
+             + f'<path d="{path_d(star, True)}" fill="{RED}"/>'
+             + f'<text x="{bx - NUM_DX[num] * fs / 1000:.1f}" y="{by + 0.3305 * fs:.1f}" text-anchor="middle" '
+             f'font-family="Readex Pro" font-weight="700" font-size="{fs}" fill="{WHITE}">{num}</text>')
+    if k == 1:                              # one signature for the row, on the newest post
+        inner += sig_bottom_left(BLACK, LW, LH, 150, 90)
+    ink_c, accent = BLACK, RED
     t1, t2 = cfg['title']
     nt = cfg['note']
     txt = (f'<div class="abs" style="right:96px;top:84px;font:600 32px/1.3 \'Readex Pro\';color:{ink_c}">'

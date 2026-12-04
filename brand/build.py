@@ -2,14 +2,14 @@
 # -*- coding: utf-8 -*-
 """
 Build every asset of the كدش identity: logos, icons, social templates, print
-mock-ups, a brand board, the animated logo (with sound) and the brand guide (PDF).
+mock-ups, a brand board, the launch posts, the animated logo (with sound) and the brand guide (PDF).
 
 usage:
   python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--work DIR] [--only a,b]
     FONT_DIR     ReadexPro-400/600/700.ttf and PlaypenSansArabic-700.ttf (Google Fonts, OFL)
     REEL_CACHE   the reel's cache (card_XX.npz, poster_XX_V.png), see ../reel/make_reel.py --cache
     REEL_FRAMES  the reel's drawings (u_000.png ...) used in the profile preview
-    --only       any of: logos, drawings, icons, templates, print, profile, board, motion, guide
+    --only       any of: logos, drawings, icons, templates, print, profile, board, launch, motion, guide
 Needs numpy, scipy, Pillow, node + playwright (raster.js) and ffmpeg.
 """
 import argparse
@@ -27,9 +27,9 @@ from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from kadash import (BLACK, ICON_NAMES, PINK, RED, WHITE, Blob, NameArt, avatar, dots_svg, icon_svg, lockup,  # noqa: E402
-                    make_harm, path_d, pencil_arc, spray, stamp, stamp_parts, star_polygon, svg_doc, symbol,
-                    wobble, wordmark)
+from kadash import (BLACK, ICON_NAMES, PINK, RED, WHITE, Blob, NameArt, P, arc, avatar, dots_svg,  # noqa: E402
+                    icon_svg, join, lockup, make_harm, path_d, pencil_arc, seg, smooth_noise, spray, stamp,
+                    stamp_parts, star_polygon, svg_doc, symbol, wobble, wordmark)
 
 # where the ironwork sits in each photo (centre x, centre y, width), from the reel
 PHOTO_META = {0: (1195, 895, 740), 1: (920, 680, 1080), 2: (1024, 720, 1800), 3: (1010, 700, 740),
@@ -429,6 +429,234 @@ def build_board():
 '''
     write(work('board.html'), page(W, H, body, bg='#ffffff'))
     raster([dict(src=work('board.html'), out=out('mockups', 'brand-board.png'), w=W, h=H, bg=True)])
+
+
+# ---------------------------------------------------------------------------
+# launch: three posts that join into one picture at the top of the profile grid.
+# A red river crosses every post edge at the same heights, with the white bar in
+# it, so the posts join in any order (the grid runs right-to-left when Instagram
+# is in Arabic) and under the grid's 3:4 crop. Blobs swell out of the river and
+# the bar bends into the drawings: </> (code), a browser with a shop awning
+# (sites and stores) and a bar chart with railing finials (systems).
+LW, LH = 1080, 1350
+SEAM_TOP, SEAM_BOTTOM, SEAM_RAIL = 905.0, 1135.0, 1020.0   # where the river and the bar cross the edges
+SEAM_FLAT, SEAM_RAMP = 120.0, 180.0                       # flat zone at each edge, then ease in
+BAR = 18.0                                                 # one line weight for every drawing
+LAUNCH = [   # publishing order: 1 first, 3 last (3 is the newest, first in Arabic reading order)
+    dict(n=1, kind='chart', seed=91, blob=(515, 790, 395, 315, 2.05, -0.09), dip=(26, 600, 260),
+         spray=[(212, 240, 0.28, 24), (330, 130, 0.2, 18)], arcs=[(190, 1.0, 1.08), (318, 0.5, 1.06)],
+         title='سيستمات', note='على كد شغلك'),
+    dict(n=2, kind='store', seed=92, blob=(540, 775, 425, 345, 2.3, 0.04), dip=(18, 470, 280),
+         spray=[(228, 230, 0.28, 24), (326, 150, 0.22, 18)], arcs=[(205, 0.9, 1.07), (305, 0.6, 1.05)],
+         title='مواقع ومتاجر', note='تصميم وبرمجة'),
+    dict(n=3, kind='code', seed=93, blob=(560, 795, 425, 330, 2.05, 0.08), dip=(30, 560, 300),
+         spray=[(206, 250, 0.30, 26), (322, 140, 0.22, 18)], arcs=[(196, 1.05, 1.08), (298, 0.66, 1.06)],
+         title='كلشي ببالك', title2='نحوّله موقع'),
+]
+
+
+def seam_fade(x):
+    """0 near both edges (so any post can sit next to any other), 1 in the middle."""
+    def ss(t):
+        t = np.clip(t, 0.0, 1.0)
+        return t * t * (3 - 2 * t)
+    return ss((x - SEAM_FLAT) / SEAM_RAMP) * ss((LW - SEAM_FLAT - x) / SEAM_RAMP)
+
+
+def outlines(field, x0, y0, step):
+    """Marching squares: closed outlines of {field < 0}; field[j, i] sits at (x0 + i*step, y0 + j*step)."""
+    F = np.array(field, float)
+    F[0, :] = F[-1, :] = F[:, 0] = F[:, -1] = 1.0        # close every shape inside the grid
+    ins = F < 0
+    case = ins[:-1, :-1] * 1 | ins[:-1, 1:] * 2 | ins[1:, 1:] * 4 | ins[1:, :-1] * 8
+    table = {1: [('L', 'T')], 2: [('T', 'R')], 3: [('L', 'R')], 4: [('R', 'B')], 6: [('T', 'B')], 7: [('L', 'B')],
+             8: [('B', 'L')], 9: [('T', 'B')], 11: [('R', 'B')], 12: [('R', 'L')], 13: [('T', 'R')], 14: [('L', 'T')]}
+
+    def key(e, j, i):
+        return {'T': ('h', j, i), 'B': ('h', j + 1, i), 'L': ('v', j, i), 'R': ('v', j, i + 1)}[e]
+
+    def point(k):
+        o, j, i = k
+        if o == 'h':
+            t = F[j, i] / (F[j, i] - F[j, i + 1])
+            return x0 + (i + t) * step, y0 + j * step
+        t = F[j, i] / (F[j, i] - F[j + 1, i])
+        return x0 + i * step, y0 + (j + t) * step
+    adj = {}
+    for j, i in zip(*np.nonzero((case > 0) & (case < 15))):
+        c = int(case[j, i])
+        if c in (5, 10):   # saddles: decide by the centre of the cell
+            centre_in = F[j:j + 2, i:i + 2].mean() < 0
+            pairs = [('T', 'R'), ('B', 'L')] if (c == 5) == centre_in else [('L', 'T'), ('R', 'B')]
+        else:
+            pairs = table[c]
+        for a, b in pairs:
+            ka, kb = key(a, j, i), key(b, j, i)
+            adj.setdefault(ka, []).append(kb)
+            adj.setdefault(kb, []).append(ka)
+    loops, seen = [], set()
+    for start in adj:
+        if start in seen:
+            continue
+        loop, prev, cur = [start], None, start
+        seen.add(start)
+        while True:
+            nxt = [k for k in adj[cur] if k != prev and k not in seen]
+            if not nxt:
+                break
+            prev, cur = cur, nxt[0]
+            seen.add(cur)
+            loop.append(cur)
+        if len(loop) > 8:
+            loops.append(np.array([point(k) for k in loop]))
+    return loops
+
+
+def river_outline(rng, blob, dip, k=85.0, step=2.0):
+    """The red river (a band at the seam heights) with the post's blob fused on (smooth union)."""
+    xs = np.arange(-40.0, LW + 40.0 + step / 2, step)
+    ys = np.arange(-20.0, LH + 20.0 + step / 2, step)
+    X, Y = np.meshgrid(xs, ys)
+    f = seam_fade(xs)
+    amp, xc, wd = dip
+    top = SEAM_TOP + f * 4.0 * smooth_noise(rng, xs + 40, 150.0)
+    bot = SEAM_BOTTOM + f * (4.0 * smooth_noise(rng, xs + 40, 150.0) + amp * np.exp(-((xs - xc) / wd) ** 2))
+    d = np.maximum(top[None, :] - Y, Y - bot[None, :])
+    c, s = math.cos(blob.rot), math.sin(blob.rot)
+    dx, dy = X - blob.cx, Y - blob.cy
+    u, v = c * dx + s * dy, -s * dx + c * dy
+    db = np.hypot(u, v) - blob.radius(np.arctan2(v, u))
+    h = np.clip(0.5 + 0.5 * (db - d) / k, 0.0, 1.0)
+    u = db + (d - db) * h - k * h * (1.0 - h)
+    edge = np.clip((xs - 60.0) / 60.0, 0, 1) * np.clip((LW - 60.0 - xs) / 60.0, 0, 1)
+    d = d + edge[None, :] ** 2 * (3 - 2 * edge[None, :]) * (u - d)   # only the band within 60 px of an edge
+    return outlines(d, xs[0], ys[0], step)
+
+
+def launch_marks(rng, blob, clusters, arcs, lo=110.0, hi=LW - 110.0):
+    """Spray and pencil arcs like marks(), kept away from the post edges."""
+    m = []
+    for deg, cnt, spread, dist in clusters:
+        m += [d for d in spray(rng, blob, math.radians(deg), cnt, spread, dist) if lo < d[0] < hi]
+    s = dots_svg(m, BLACK)
+    for deg, span, mult in arcs:
+        a = pencil_arc(rng, blob, math.radians(deg), span, mult)
+        ok = np.r_[False, (a[:, 0] > lo) & (a[:, 0] < hi), False].astype(int)
+        starts, ends = np.nonzero(np.diff(ok) == 1)[0], np.nonzero(np.diff(ok) == -1)[0]
+        if len(starts):
+            i = int(np.argmax(ends - starts))
+            a = a[starts[i]:ends[i]]
+            if len(a) > 1:
+                s += f'<path d="{path_d(a)}" fill="none" stroke="{BLACK}" stroke-width="2.6" stroke-linecap="round"/>'
+    return s
+
+
+def launch_rail(rng):
+    xs = np.arange(-40.0, LW + 41.0, 3.0)
+    return np.stack([xs, SEAM_RAIL + seam_fade(xs) * 3.0 * smooth_noise(rng, xs + 40, 240.0)], 1)
+
+
+def diamond(rng, cx, cy, hx, hy):
+    d = np.array([[cx, cy - hy], [cx + hx, cy], [cx, cy + hy], [cx - hx, cy]], float)
+    return wobble(d + rng.normal(0, 0.6, 2), rng, 0.35, 40.0, closed=True, step=1.5)
+
+
+def launch_drawing(kind, rng):
+    """(lines, filled shapes) of the bar for one post, in post pixels."""
+    def hand(*parts):
+        return wobble(join(*[np.asarray(p, float) for p in parts]), rng, 1.3, 130.0, step=2.0)
+    y = SEAM_RAIL
+    if kind == 'code':                     # </>
+        cx, cy, h, w, g = 560.0, 745.0, 158.0, 178.0, 118.0
+        lines = [hand(seg(P(cx - g, cy - h), P(cx - g - w, cy)), seg(P(cx - g - w, cy), P(cx - g, cy + h))),
+                 hand(seg(P(cx + g, cy - h), P(cx + g + w, cy)), seg(P(cx + g + w, cy), P(cx + g, cy + h))),
+                 hand(seg(P(cx - 52, cy + h + 38), P(cx + 52, cy - h - 38)))]
+        return lines, []
+    if kind == 'store':                    # browser window on the rail + shop awning + bag
+        x0, x1, y0, r = 250.0, 830.0, 525.0, 34.0
+        frame = hand(seg(P(x0, y), P(x0, y0 + r)), arc(P(x0 + r, y0 + r), r, r, math.pi, 1.5 * math.pi, 30),
+                     seg(P(x0 + r, y0), P(x1 - r, y0)), arc(P(x1 - r, y0 + r), r, r, 1.5 * math.pi, 2 * math.pi, 30),
+                     seg(P(x1, y0 + r), P(x1, y)))
+        hy = y0 + 84
+        lines = [frame, hand(seg(P(x0, hy), P(x1, hy)))]
+        fills = [diamond(rng, x1 - 52 - k * 46, y0 + 42, 12.0, 15.0) for k in range(3)]
+        n, ax0, ax1, ay = 5, x0 + 96, x1 - 96, hy + 154
+        roof, cw = ay - 64, (x1 - x0 - 192) / 5
+        lines.append(hand(seg(P(ax0, ay), P(ax0 + 24, roof)), seg(P(ax0 + 24, roof), P(ax1 - 24, roof)),
+                          seg(P(ax1 - 24, roof), P(ax1, ay))))
+        lines += [hand(seg(P(ax0 + 24 + k * (ax1 - ax0 - 48) / n, roof), P(ax0 + k * cw, ay))) for k in range(1, n)]
+        lines.append(hand(*[arc(P(ax0 + (k + 0.5) * cw, ay), cw / 2, cw / 2, math.pi, 0.0, 30) for k in range(n)]))
+        bx, by0, by1 = (x0 + x1) / 2, ay + cw / 2 + 84, y - 46
+        lines.append(hand(seg(P(bx - 76, by0), P(bx + 76, by0)), seg(P(bx + 76, by0), P(bx + 88, by1)),
+                          seg(P(bx + 88, by1), P(bx - 88, by1)), seg(P(bx - 88, by1), P(bx - 76, by0))))
+        lines.append(hand(arc(P(bx, by0), 38, 38, math.pi, 2 * math.pi, 40)))
+        return lines, fills
+    # chart: bars rising from the rail with railing finials
+    xs, tops = (290.0, 405.0, 520.0, 635.0, 750.0), (875.0, 805.0, 720.0, 615.0, 470.0)
+    lines = [hand(seg(P(x, y), P(x, t))) for x, t in zip(xs, tops)]
+    fills = [diamond(rng, x, t - 30, 19.0, 24.0) for x, t in zip(xs[:-1], tops[:-1])]
+    st = star_polygon(xs[-1], tops[-1] - 44, 44.0)            # the eye crowns the tallest bar
+    fills.append(wobble(st, rng, 0.8, 60.0, closed=True, step=1.0))
+    return lines, fills
+
+
+def launch_post(cfg):
+    rng = np.random.default_rng(cfg['seed'])
+    cx, cy, rx, ry, n, rot = cfg['blob']
+    blob = Blob(cx, cy, rx, ry, n, rot, make_harm(rng, 0.065, 0.0022))
+    loops = river_outline(rng, blob, cfg['dip'])
+    outline = ' '.join(path_d(lp, True) for lp in loops)
+    lines, fills = launch_drawing(cfg['kind'], rng)
+    lines = [launch_rail(rng)] + lines
+
+    def ink(color):
+        return (f'<g fill="none" stroke="{color}" stroke-width="{BAR}" stroke-linecap="round" stroke-linejoin="round">'
+                + ''.join(f'<path d="{path_d(p)}"/>' for p in lines) + f'</g><g fill="{color}">'
+                + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
+    cid = f'river{cfg["n"]}'
+    inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>'
+             f'<defs><clipPath id="{cid}"><path d="{outline}" clip-rule="evenodd"/></clipPath></defs>'
+             f'<path d="{outline}" fill="{RED}" fill-rule="evenodd"/>{ink(BLACK)}'
+             f'<g clip-path="url(#{cid})">{ink(WHITE)}</g>' +
+             launch_marks(rng, blob, cfg['spray'], cfg['arcs']))
+    if cfg['kind'] == 'code':
+        inner += sig_bottom_left(BLACK, LW, LH, 160, 84)
+        txt = ('<div class="abs" style="right:92px;top:92px;text-align:right">'
+               f'<div style="font:700 126px/1.08 \'Readex Pro\';letter-spacing:-1px;color:{BLACK}">{cfg["title"]}</div>'
+               f'<div style="font:700 126px/1.08 \'Readex Pro\';letter-spacing:-1px;color:{RED}">{cfg["title2"]}</div>'
+               '</div>')
+    else:
+        txt = ('<div class="abs" style="right:92px;top:104px;text-align:right">'
+               f'<div style="font:700 124px/1.08 \'Readex Pro\';letter-spacing:-1px;color:{BLACK}">{cfg["title"]}</div>'
+               f'<div style="font:700 48px/1.4 \'Playpen Sans Arabic\';color:{RED};margin-top:24px">{cfg["note"]}</div>'
+               '</div>')
+    return page(LW, LH, svg_layer(LW, LH, inner) + txt)
+
+
+def build_launch():
+    jobs = []
+    for cfg in LAUNCH:
+        src = work('launch', f'launch-{cfg["n"]}.html')
+        write(src, launch_post(cfg))
+        jobs.append(dict(src=src, out=out('posts', f'launch-{cfg["n"]}.png'), w=LW, h=LH, bg=True))
+    raster(jobs)
+    # preview: the top row of the profile grid (3:4 crop, thin gutters) in both reading directions
+    gap, cw = 4, (LW - 80 - 2 * 4) / 3
+    ch, crop = cw * 4 / 3, (LW - LH * 3 / 4) / 2          # the grid shows the middle 1012.5 px of each post
+    k = cw / (LW - 2 * crop)
+
+    def row(order, top):
+        cells = ''.join(f'<div style="width:{cw:.2f}px;height:{ch:.2f}px;overflow:hidden;flex:none">'
+                        f'<img src="{file_url(out("posts", f"launch-{n}.png"))}" style="display:block;width:{LW * k:.2f}px;'
+                        f'height:{LH * k:.2f}px;margin-left:{-crop * k:.2f}px"></div>' for n in order)
+        return f'<div class="abs" style="left:40px;top:{top}px;display:flex;gap:{gap}px;direction:ltr">{cells}</div>'
+    lab = 'font:600 30px/1 \'Readex Pro\';color:#0B0707'
+    body = (f'<div class="abs" style="right:40px;top:40px;{lab}">انستغرام بالعربي</div>' + row((1, 2, 3), 96) +
+            f'<div class="abs" style="right:40px;top:{96 + ch + 56:.0f}px;{lab}">انستغرام بالإنجليزي</div>' +
+            row((3, 2, 1), 96 + ch + 112))
+    H2 = int(96 + 2 * ch + 112 + 40)
+    write(work('launch', 'preview.html'), page(LW, H2, body, bg='#ffffff'))
+    raster([dict(src=work('launch', 'preview.html'), out=out('posts', 'launch-grid-preview.png'), w=LW, h=H2, bg=True)])
 
 
 # ---------------------------------------------------------------------------
@@ -938,13 +1166,13 @@ def main():
     ap.add_argument('--cache', required=True)
     ap.add_argument('--frames', required=True)
     ap.add_argument('--work', default=None)
-    ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,motion,guide')
+    ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,launch,motion,guide')
     A = ap.parse_args()
     tmp = None
     if not A.work:
         tmp = A.work = tempfile.mkdtemp(prefix='kadash-')
     steps = A.only.split(',')
-    for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'motion', 'guide'):
+    for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'launch', 'motion', 'guide'):
         if name in steps:
             if name == 'templates' and not os.path.exists(work('photos', 'riso-06.png')):
                 build_drawings()

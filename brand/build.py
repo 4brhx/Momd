@@ -433,25 +433,29 @@ def build_board():
 
 # ---------------------------------------------------------------------------
 # launch: three posts that join into one picture at the top of the profile grid.
-# A red river crosses every post edge at the same heights, with the white bar in
-# it, so the posts join in any order (the grid runs right-to-left when Instagram
-# is in Arabic) and under the grid's 3:4 crop. Blobs swell out of the river and
-# the bar bends into the drawings: </> (code), a browser with a shop awning
-# (sites and stores) and a bar chart with railing finials (systems).
+# "From the idea to the screen": above each blob the drawing is still a dashed
+# black sketch with a handwritten note (the idea); inside the red blob the same
+# lines are solid white (built). A red river with the white bar crosses every
+# post edge at the same heights, so the posts join in any order (the grid runs
+# right-to-left when Instagram is in Arabic) and under the grid's 3:4 crop.
 LW, LH = 1080, 1350
 SEAM_TOP, SEAM_BOTTOM, SEAM_RAIL = 905.0, 1135.0, 1020.0   # where the river and the bar cross the edges
 SEAM_FLAT, SEAM_RAMP = 120.0, 180.0                       # flat zone at each edge, then ease in
 BAR = 18.0                                                 # one line weight for every drawing
-LAUNCH = [   # publishing order: 1 first, 3 last (3 is the newest, first in Arabic reading order)
-    dict(n=1, kind='chart', seed=91, blob=(515, 790, 395, 315, 2.05, -0.09), dip=(26, 600, 260),
-         spray=[(212, 240, 0.28, 24), (330, 130, 0.2, 18)], arcs=[(190, 1.0, 1.08), (318, 0.5, 1.06)],
-         title='سيستمات', note='على كد شغلك'),
-    dict(n=2, kind='store', seed=92, blob=(540, 775, 425, 345, 2.3, 0.04), dip=(18, 470, 280),
-         spray=[(228, 230, 0.28, 24), (326, 150, 0.22, 18)], arcs=[(205, 0.9, 1.07), (305, 0.6, 1.05)],
-         title='مواقع ومتاجر', note='تصميم وبرمجة'),
-    dict(n=3, kind='code', seed=93, blob=(560, 795, 425, 330, 2.05, 0.08), dip=(30, 560, 300),
-         spray=[(206, 250, 0.30, 26), (322, 140, 0.22, 18)], arcs=[(196, 1.05, 1.08), (298, 0.66, 1.06)],
-         title='كلشي ببالك', title2='نحوّله موقع'),
+SKETCH_DASH = '14 34 22 30 10 36'                          # hand-uneven dashes for the unbuilt parts
+LAUNCH = [   # publishing order: 1 first, 3 last (3 is the newest, the first post of the grid)
+    dict(n=1, kind='system', seed=91, blob=(515, 885, 425, 280, 2.05, -0.06), dip=(26, 600, 260),
+         spray=[(206, 220, 0.26, 22), (338, 120, 0.2, 18)], arcs=[(192, 0.9, 1.08), (326, 0.42, 1.06)],
+         title=('أنظمة', 'الإدارة'), sub='لوحات التحكّم · قواعد البيانات · التقارير',
+         note=dict(text='مؤشرات الأداء', x=802, y=582, arrow=((850, 580), (842, 520), (790, 492)))),
+    dict(n=2, kind='shop', seed=92, blob=(540, 872, 452, 292, 2.2, 0.03), dip=(18, 470, 280),
+         spray=[(214, 220, 0.26, 22), (330, 140, 0.22, 18)], arcs=[(200, 0.85, 1.07), (318, 0.5, 1.05)],
+         title=('المتاجر', 'الإلكترونية'), sub='وقوائم الطعام الرقمية للمطاعم',
+         note=dict(text='تصميم متجاوب', x=118, y=470, arrow=((240, 528), (300, 560), (372, 548)))),
+    dict(n=3, kind='site', seed=93, blob=(545, 880, 440, 285, 2.1, 0.05), dip=(30, 560, 300),
+         spray=[(208, 240, 0.28, 24), (332, 130, 0.22, 18)], arcs=[(196, 0.95, 1.08), (318, 0.5, 1.06)],
+         title=('من الفكرة', 'إلى الشاشة'), sub='تصميم وبرمجة المواقع الإلكترونية',
+         note=dict(text='شريط التنقّل', x=118, y=398, arrow=((228, 452), (262, 500), (318, 552)))),
 ]
 
 
@@ -512,8 +516,9 @@ def outlines(field, x0, y0, step):
     return loops
 
 
-def river_outline(rng, blob, dip, k=85.0, step=2.0):
-    """The red river (a band at the seam heights) with the post's blob fused on (smooth union)."""
+def river_field(rng, blob, dip, k=85.0, step=2.0):
+    """Signed field of the red river (a band at the seam heights) with the post's blob fused on
+    (smooth union): < 0 inside. Returns (field, xs, ys)."""
     xs = np.arange(-40.0, LW + 40.0 + step / 2, step)
     ys = np.arange(-20.0, LH + 20.0 + step / 2, step)
     X, Y = np.meshgrid(xs, ys)
@@ -530,18 +535,19 @@ def river_outline(rng, blob, dip, k=85.0, step=2.0):
     u = db + (d - db) * h - k * h * (1.0 - h)
     edge = np.clip((xs - 60.0) / 60.0, 0, 1) * np.clip((LW - 60.0 - xs) / 60.0, 0, 1)
     d = d + edge[None, :] ** 2 * (3 - 2 * edge[None, :]) * (u - d)   # only the band within 60 px of an edge
-    return outlines(d, xs[0], ys[0], step)
+    return d, xs, ys
 
 
-def launch_marks(rng, blob, clusters, arcs, lo=110.0, hi=LW - 110.0):
-    """Spray and pencil arcs like marks(), kept away from the post edges."""
+def launch_marks(rng, blob, clusters, arcs, paper, lo=110.0, hi=LW - 110.0):
+    """Spray and pencil arcs like marks(), only on white paper (paper(x, y) is True there)
+    and away from the post edges."""
     m = []
     for deg, cnt, spread, dist in clusters:
-        m += [d for d in spray(rng, blob, math.radians(deg), cnt, spread, dist) if lo < d[0] < hi]
+        m += [d for d in spray(rng, blob, math.radians(deg), cnt, spread, dist) if lo < d[0] < hi and paper(d[0], d[1])]
     s = dots_svg(m, BLACK)
     for deg, span, mult in arcs:
         a = pencil_arc(rng, blob, math.radians(deg), span, mult)
-        ok = np.r_[False, (a[:, 0] > lo) & (a[:, 0] < hi), False].astype(int)
+        ok = np.r_[False, (a[:, 0] > lo) & (a[:, 0] < hi) & paper(a[:, 0], a[:, 1]), False].astype(int)
         starts, ends = np.nonzero(np.diff(ok) == 1)[0], np.nonzero(np.diff(ok) == -1)[0]
         if len(starts):
             i = int(np.argmax(ends - starts))
@@ -561,75 +567,128 @@ def diamond(rng, cx, cy, hx, hy):
     return wobble(d + rng.normal(0, 0.6, 2), rng, 0.35, 40.0, closed=True, step=1.5)
 
 
+def disc(cx, cy, r, n=24):
+    t = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    return np.stack([cx + r * np.cos(t), cy + r * np.sin(t)], 1)
+
+
+def rrect(x0, y0, x1, y1, r, n=16):
+    """Closed rounded rectangle."""
+    return join(seg(P(x0 + r, y0), P(x1 - r, y0)), arc(P(x1 - r, y0 + r), r, r, -math.pi / 2, 0, n),
+                seg(P(x1, y0 + r), P(x1, y1 - r)), arc(P(x1 - r, y1 - r), r, r, 0, math.pi / 2, n),
+                seg(P(x1 - r, y1), P(x0 + r, y1)), arc(P(x0 + r, y1 - r), r, r, math.pi / 2, math.pi, n),
+                seg(P(x0, y1 - r), P(x0, y0 + r)), arc(P(x0 + r, y0 + r), r, r, math.pi, 1.5 * math.pi, n))
+
+
+def standing_frame(x0, x1, y0, r):
+    """Sides and rounded top of a screen that stands on the rail (the rail is its bottom edge)."""
+    y = SEAM_RAIL
+    return join(seg(P(x0, y), P(x0, y0 + r)), arc(P(x0 + r, y0 + r), r, r, math.pi, 1.5 * math.pi, 30),
+                seg(P(x0 + r, y0), P(x1 - r, y0)), arc(P(x1 - r, y0 + r), r, r, 1.5 * math.pi, 2 * math.pi, 30),
+                seg(P(x1, y0 + r), P(x1, y)))
+
+
 def launch_drawing(kind, rng):
-    """(lines, filled shapes) of the bar for one post, in post pixels."""
+    """(lines, filled shapes) for one post, in post pixels. Outside the blob they are
+    drawn as a dashed sketch, inside as solid white."""
     def hand(*parts):
         return wobble(join(*[np.asarray(p, float) for p in parts]), rng, 1.3, 130.0, step=2.0)
     y = SEAM_RAIL
-    if kind == 'code':                     # </>
-        cx, cy, h, w, g = 560.0, 745.0, 158.0, 178.0, 118.0
-        lines = [hand(seg(P(cx - g, cy - h), P(cx - g - w, cy)), seg(P(cx - g - w, cy), P(cx - g, cy + h))),
-                 hand(seg(P(cx + g, cy - h), P(cx + g + w, cy)), seg(P(cx + g + w, cy), P(cx + g, cy + h))),
-                 hand(seg(P(cx - 52, cy + h + 38), P(cx + 52, cy - h - 38)))]
-        return lines, []
-    if kind == 'store':                    # browser window on the rail + shop awning + bag
-        x0, x1, y0, r = 250.0, 830.0, 525.0, 34.0
-        frame = hand(seg(P(x0, y), P(x0, y0 + r)), arc(P(x0 + r, y0 + r), r, r, math.pi, 1.5 * math.pi, 30),
-                     seg(P(x0 + r, y0), P(x1 - r, y0)), arc(P(x1 - r, y0 + r), r, r, 1.5 * math.pi, 2 * math.pi, 30),
-                     seg(P(x1, y0 + r), P(x1, y)))
-        hy = y0 + 84
-        lines = [frame, hand(seg(P(x0, hy), P(x1, hy)))]
-        fills = [diamond(rng, x1 - 52 - k * 46, y0 + 42, 12.0, 15.0) for k in range(3)]
-        n, ax0, ax1, ay = 5, x0 + 96, x1 - 96, hy + 154
-        roof, cw = ay - 64, (x1 - x0 - 192) / 5
-        lines.append(hand(seg(P(ax0, ay), P(ax0 + 24, roof)), seg(P(ax0 + 24, roof), P(ax1 - 24, roof)),
-                          seg(P(ax1 - 24, roof), P(ax1, ay))))
-        lines += [hand(seg(P(ax0 + 24 + k * (ax1 - ax0 - 48) / n, roof), P(ax0 + k * cw, ay))) for k in range(1, n)]
-        lines.append(hand(*[arc(P(ax0 + (k + 0.5) * cw, ay), cw / 2, cw / 2, math.pi, 0.0, 30) for k in range(n)]))
-        bx, by0, by1 = (x0 + x1) / 2, ay + cw / 2 + 84, y - 46
-        lines.append(hand(seg(P(bx - 76, by0), P(bx + 76, by0)), seg(P(bx + 76, by0), P(bx + 88, by1)),
-                          seg(P(bx + 88, by1), P(bx - 88, by1)), seg(P(bx - 88, by1), P(bx - 76, by0))))
-        lines.append(hand(arc(P(bx, by0), 38, 38, math.pi, 2 * math.pi, 40)))
+    if kind == 'site':                     # browser: sketched chrome, built page
+        x0, x1, y0 = 240.0, 840.0, 478.0
+        lines = [hand(standing_frame(x0, x1, y0, 36.0)), hand(seg(P(x0, y0 + 82), P(x1, y0 + 82)))]
+        fills = [diamond(rng, x1 - 50 - k * 44, y0 + 41, 11.0, 14.0) for k in range(3)]
+        lines.append(hand(rrect(292, 690, 492, 905, 18)))                       # image block with the star
+        fills.append(wobble(star_polygon(392, 797, 60.0), rng, 0.8, 60.0, closed=True, step=1.0))
+        lines += [hand(seg(P(790, 712), P(560, 712))), hand(seg(P(790, 770), P(626, 770)))]   # heading lines
+        lines.append(hand(rrect(648, 834, 790, 900, 33)))                       # call-to-action button
         return lines, fills
-    # chart: bars rising from the rail with railing finials
-    xs, tops = (290.0, 405.0, 520.0, 635.0, 750.0), (875.0, 805.0, 720.0, 615.0, 470.0)
+    if kind == 'shop':                     # phone with a digital menu, a QR code and a shopping bag
+        px0, px1, py0 = 392.0, 688.0, 452.0
+        cx = (px0 + px1) / 2
+        lines = [hand(standing_frame(px0, px1, py0, 46.0)), hand(seg(P(cx - 38, py0 + 36), P(cx + 38, py0 + 36)))]
+        fills = []
+        for k in range(3):                 # dish, dotted leader, price
+            yk = 668 + 86 * k
+            lines += [hand(seg(P(px1 - 40, yk), P(px1 - 128, yk))), hand(seg(P(px0 + 76, yk), P(px0 + 40, yk)))]
+            fills += [disc(x, yk, 6.5) for x in (px1 - 154, px1 - 178, px1 - 202)]
+        lines.append(hand(rrect(px0 + 42, 912, px1 - 42, 968, 28)))         # order button
+        bx, by0, by1 = 238.0, 864.0, 990.0
+        lines.append(hand(seg(P(bx - 62, by0), P(bx + 62, by0)), seg(P(bx + 62, by0), P(bx + 72, by1)),
+                          seg(P(bx + 72, by1), P(bx - 72, by1)), seg(P(bx - 72, by1), P(bx - 62, by0))))
+        lines.append(hand(arc(P(bx, by0), 32, 32, math.pi, 2 * math.pi, 40)))
+        qx, qy, q = 752.0, 778.0, 164.0    # QR: three finder squares, diamond modules
+        for fx, fy in ((qx, qy), (qx + q - 60, qy), (qx, qy + q - 60)):
+            lines.append(hand(rrect(fx, fy, fx + 60, fy + 60, 10)))
+            fills.append(diamond(rng, fx + 30, fy + 30, 12.0, 12.0))
+        pitch = q / 6
+        for i in range(6):
+            for j in range(6):
+                if (i < 2 and j < 2) or (i > 3 and j < 2) or (i < 2 and j > 3) or rng.random() < 0.5:
+                    continue
+                fills.append(diamond(rng, qx + (i + 0.5) * pitch, qy + (j + 0.5) * pitch, 9.0, 11.0))
+        return lines, fills
+    # system: a chart rising from the rail; the unbuilt tops are the forecast, the star the target
+    xs, tops = (300.0, 410.0, 520.0, 630.0, 740.0), (860.0, 790.0, 700.0, 600.0, 525.0)
     lines = [hand(seg(P(x, y), P(x, t))) for x, t in zip(xs, tops)]
     fills = [diamond(rng, x, t - 30, 19.0, 24.0) for x, t in zip(xs[:-1], tops[:-1])]
-    st = star_polygon(xs[-1], tops[-1] - 44, 44.0)            # the eye crowns the tallest bar
-    fills.append(wobble(st, rng, 0.8, 60.0, closed=True, step=1.0))
+    fills.append(wobble(star_polygon(xs[-1], tops[-1] - 44, 44.0), rng, 0.8, 60.0, closed=True, step=1.0))
     return lines, fills
+
+
+def pencil_arrow(rng, p0, c, p1):
+    """Thin hand-drawn arrow (quadratic curve) for the sketch notes."""
+    t = np.linspace(0, 1, 40)[:, None]
+    p0, c, p1 = (np.asarray(v, float) for v in (p0, c, p1))
+    pts = wobble((1 - t) ** 2 * p0 + 2 * (1 - t) * t * c + t ** 2 * p1, rng, 0.8, 60.0, step=2.0)
+    d = (p1 - c) / (np.linalg.norm(p1 - c) + 1e-9)
+    heads = []
+    for a in (0.5, -0.5):
+        ca, sa = math.cos(a), math.sin(a)
+        back = np.array([d[0] * ca - d[1] * sa, d[0] * sa + d[1] * ca])
+        heads.append(np.array([p1, p1 - 24 * back]))
+    return ''.join(f'<path d="{path_d(q)}" fill="none" stroke="{BLACK}" stroke-width="3.2" stroke-linecap="round" '
+                   f'stroke-linejoin="round"/>' for q in [pts] + heads)
 
 
 def launch_post(cfg):
     rng = np.random.default_rng(cfg['seed'])
     cx, cy, rx, ry, n, rot = cfg['blob']
     blob = Blob(cx, cy, rx, ry, n, rot, make_harm(rng, 0.065, 0.0022))
-    loops = river_outline(rng, blob, cfg['dip'])
-    outline = ' '.join(path_d(lp, True) for lp in loops)
+    field, fx, fy = river_field(rng, blob, cfg['dip'])
+    outline = ' '.join(path_d(lp, True) for lp in outlines(field, fx[0], fy[0], fx[1] - fx[0]))
+
+    def paper(x, y):                        # True where the point is on white paper, clear of the red
+        i = np.clip(np.round((np.asarray(x) - fx[0]) / (fx[1] - fx[0])).astype(int), 0, len(fx) - 1)
+        j = np.clip(np.round((np.asarray(y) - fy[0]) / (fy[1] - fy[0])).astype(int), 0, len(fy) - 1)
+        return field[j, i] > 4.0
     lines, fills = launch_drawing(cfg['kind'], rng)
     lines = [launch_rail(rng)] + lines
 
-    def ink(color):
-        return (f'<g fill="none" stroke="{color}" stroke-width="{BAR}" stroke-linecap="round" stroke-linejoin="round">'
+    def ink(color, dash=''):
+        da = f' stroke-dasharray="{dash}"' if dash else ''
+        return (f'<g fill="none" stroke="{color}" stroke-width="{BAR}" stroke-linecap="round" stroke-linejoin="round"{da}>'
                 + ''.join(f'<path d="{path_d(p)}"/>' for p in lines) + f'</g><g fill="{color}">'
                 + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
-    cid = f'river{cfg["n"]}'
+    k = cfg['n']
+    nt = cfg['note']
     inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>'
-             f'<defs><clipPath id="{cid}"><path d="{outline}" clip-rule="evenodd"/></clipPath></defs>'
-             f'<path d="{outline}" fill="{RED}" fill-rule="evenodd"/>{ink(BLACK)}'
-             f'<g clip-path="url(#{cid})">{ink(WHITE)}</g>' +
-             launch_marks(rng, blob, cfg['spray'], cfg['arcs']))
-    if cfg['kind'] == 'code':
+             f'<defs><clipPath id="in{k}"><path d="{outline}" clip-rule="evenodd"/></clipPath>'
+             f'<clipPath id="out{k}"><path d="M-60 -60H{LW + 60}V{LH + 60}H-60Z {outline}" clip-rule="evenodd"/>'
+             f'</clipPath></defs>'
+             f'<path d="{outline}" fill="{RED}" fill-rule="evenodd"/>'
+             f'<g clip-path="url(#out{k})">{ink(BLACK, SKETCH_DASH)}</g>'
+             f'<g clip-path="url(#in{k})">{ink(WHITE)}</g>' +
+             launch_marks(rng, blob, cfg['spray'], cfg['arcs'], paper) + pencil_arrow(rng, *nt['arrow']))
+    if cfg['kind'] == 'site':
         inner += sig_bottom_left(BLACK, LW, LH, 160, 84)
-        txt = ('<div class="abs" style="right:92px;top:92px;text-align:right">'
-               f'<div style="font:700 126px/1.08 \'Readex Pro\';letter-spacing:-1px;color:{BLACK}">{cfg["title"]}</div>'
-               f'<div style="font:700 126px/1.08 \'Readex Pro\';letter-spacing:-1px;color:{RED}">{cfg["title2"]}</div>'
-               '</div>')
-    else:
-        txt = ('<div class="abs" style="right:92px;top:104px;text-align:right">'
-               f'<div style="font:700 124px/1.08 \'Readex Pro\';letter-spacing:-1px;color:{BLACK}">{cfg["title"]}</div>'
-               f'<div style="font:700 48px/1.4 \'Playpen Sans Arabic\';color:{RED};margin-top:24px">{cfg["note"]}</div>'
-               '</div>')
+    t1, t2 = cfg['title']
+    txt = ('<div class="abs" style="right:92px;top:86px;text-align:right">'
+           f'<div style="font:700 112px/1.06 \'Readex Pro\';letter-spacing:-1px;color:{BLACK}">{t1}</div>'
+           f'<div style="font:700 112px/1.06 \'Readex Pro\';letter-spacing:-1px;color:{RED}">{t2}</div>'
+           f'<div style="font:400 36px/1.4 \'Readex Pro\';color:{BLACK};margin-top:14px">{cfg["sub"]}</div></div>'
+           f'<div class="abs" style="left:{nt["x"]}px;top:{nt["y"]}px;white-space:nowrap;'
+           f'font:700 32px/1.3 \'Playpen Sans Arabic\';color:{BLACK}">{nt["text"]}</div>')
     return page(LW, LH, svg_layer(LW, LH, inner) + txt)
 
 

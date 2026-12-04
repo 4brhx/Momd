@@ -758,11 +758,11 @@ def build_launch():
 
 
 # ---------------------------------------------------------------------------
-# "why a website" posts: a second connected row, editorial this time: a kicker
-# over a pencil rule with the brand star on it, the headline and a
-# short body in Iraqi dialect, then one drawing on the red river (white on the
-# red, black where it leaves it). The river and the rule cross every edge at
-# fixed heights, so the three join in any order, like the launch row.
+# "why a website" posts: a second connected row, editorial this time: the
+# question typed into a search bar, the headline and a short body in Iraqi
+# dialect, then one drawing on the red river (white on the red, black where it
+# leaves it). The river crosses every edge at the launch row's heights, so the
+# three join in any order, like the launch row.
 # Publish 3 first and 1 last: 1 is then the newest (first in the feed) and the row
 # reads 1-2-3 in both grids (right-to-left in Arabic, left-to-right in English).
 NBSP = ' '
@@ -848,26 +848,24 @@ def why_post(cfg):
                 + ''.join(f'<path d="{path_d(p)}" stroke-width="{1.7 * BAR}"/>' for p in heavy)
                 + f'</g><g fill="{color}">' + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
     k = cfg['n']
-    # header: a pencil rule from edge to edge (flat at the edges, where it meets the next post),
-    # the brand star on it, the question above it
-    bx, by, br = 122.0, 150.0, 26.0
-    xs = np.arange(-40.0, LW + 41.0, 3.0)
-    rule = np.stack([xs, by + seam_fade(xs) * 1.4 * smooth_noise(rng, xs + 40, 170.0)], 1)
-    star = wobble(star_polygon(bx, by, br), rng, 0.5, 60.0, closed=True, step=1.0)
     inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>' + river_svg(outline, ink(BLACK), ink(WHITE), f'w{k}')
-             + launch_marks(rng, blob, cfg['spray'], cfg['arcs'], paper) + pencil_arrow(rng, *cfg['note']['arrow'])
-             + f'<path d="{path_d(rule)}" fill="none" stroke="{BLACK}" stroke-width="2.4" stroke-linecap="round"/>'
-             + f'<path d="{path_d(star, True)}" fill="{RED}"/>')
+             + launch_marks(rng, blob, cfg['spray'], cfg['arcs'], paper) + pencil_arrow(rng, *cfg['note']['arrow']))
     if k == 1:                              # one signature for the row, on the newest post
         inner += sig_bottom_left(BLACK, LW, LH, 150, 90)
     ink_c, accent = BLACK, RED
     t1, t2 = cfg['title']
     nt = cfg['note']
-    txt = (f'<div class="abs" style="right:96px;top:84px;font:600 32px/1.3 \'Readex Pro\';color:{ink_c}">'
-           f'ليش مشروعك يحتاج <span style="color:{accent}">Website</span>؟</div>'
-           f'<div class="abs" style="right:96px;top:186px;text-align:right;font:700 116px/1.08 \'Readex Pro\';'
+    # header: the question typed into a search bar: magnifier, the question, a typing cursor
+    lens = (f'<svg width="36" height="36" viewBox="0 0 36 36" style="flex:none"><g fill="none" stroke="{BLACK}" '
+            f'stroke-width="4" stroke-linecap="round"><circle cx="21" cy="15" r="10"/><path d="M13.5 22.5L5 31"/></g></svg>')
+    txt = (f'<div class="abs" style="right:96px;top:72px;height:76px;box-sizing:border-box;display:flex;'
+           f'align-items:center;gap:16px;padding:0 28px 0 34px;border-radius:38px;background:{PINK};white-space:nowrap;'
+           f'font:600 30px/1 \'Readex Pro\';color:{ink_c}">{lens}'
+           f'<span>ليش مشروعك يحتاج <span style="color:{accent}">Website</span>؟</span>'
+           f'<span style="flex:none;width:3px;height:38px;border-radius:2px;background:{accent};margin-right:-10px"></span></div>'
+           f'<div class="abs" style="right:96px;top:176px;text-align:right;font:700 116px/1.08 \'Readex Pro\';'
            f'letter-spacing:-1px"><div style="color:{ink_c}">{t1}</div><div style="color:{accent}">{t2}</div></div>'
-           f'<div class="abs" style="right:96px;top:470px;text-align:right;white-space:nowrap;'
+           f'<div class="abs" style="right:96px;top:474px;text-align:right;white-space:nowrap;'
            f'font:400 38px/1.7 \'Readex Pro\';color:{ink_c}">' + ''.join(f'<div>{t}</div>' for t in cfg['body']) + '</div>'
            f'<div class="abs" style="left:{nt["x"]}px;top:{nt["y"]}px;white-space:nowrap;'
            f'font:700 32px/1.3 \'Playpen Sans Arabic\';color:{BLACK}">{nt["text"]}</div>')

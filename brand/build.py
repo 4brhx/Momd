@@ -759,14 +759,13 @@ def build_launch():
 
 # ---------------------------------------------------------------------------
 # "why a website" posts: a second connected row, editorial this time: a kicker
-# over a pencil rule (the post's number in the brand star), the headline and a
+# over a pencil rule with the brand star on it, the headline and a
 # short body in Iraqi dialect, then one drawing on the red river (white on the
 # red, black where it leaves it). The river and the rule cross every edge at
 # fixed heights, so the three join in any order, like the launch row.
 # Publish 3 first and 1 last: 1 is then the newest (first in the feed) and the row
 # reads 1-2-3 in both grids (right-to-left in Arabic, left-to-right in English).
 NBSP = ' '
-NUM_DX = {'١': 0.0, '٢': 30.5, '٣': 35.0}   # Readex Pro 700 digits: ink centre right of the advance centre (per 1000)
 WHY = [
     dict(n=1, kind='clock', seed=111, blob=(585, 965, 300, 200, 2.1, -0.04), dip=(22, 660, 230),
          spray=[(334, 150, 0.22, 20)], arcs=[(312, 0.42, 1.08)],
@@ -850,17 +849,15 @@ def why_post(cfg):
                 + f'</g><g fill="{color}">' + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
     k = cfg['n']
     # header: a pencil rule from edge to edge (flat at the edges, where it meets the next post),
-    # the post's number in the brand star on it, the question above it
-    num, bx, by, br, fs = '١٢٣'[k - 1], 140.0, 150.0, 44.0, 48
+    # the brand star on it, the question above it
+    bx, by, br = 122.0, 150.0, 26.0
     xs = np.arange(-40.0, LW + 41.0, 3.0)
     rule = np.stack([xs, by + seam_fade(xs) * 1.4 * smooth_noise(rng, xs + 40, 170.0)], 1)
     star = wobble(star_polygon(bx, by, br), rng, 0.5, 60.0, closed=True, step=1.0)
     inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>' + river_svg(outline, ink(BLACK), ink(WHITE), f'w{k}')
              + launch_marks(rng, blob, cfg['spray'], cfg['arcs'], paper) + pencil_arrow(rng, *cfg['note']['arrow'])
              + f'<path d="{path_d(rule)}" fill="none" stroke="{BLACK}" stroke-width="2.4" stroke-linecap="round"/>'
-             + f'<path d="{path_d(star, True)}" fill="{RED}"/>'
-             + f'<text x="{bx - NUM_DX[num] * fs / 1000:.1f}" y="{by + 0.3305 * fs:.1f}" text-anchor="middle" '
-             f'font-family="Readex Pro" font-weight="700" font-size="{fs}" fill="{WHITE}">{num}</text>')
+             + f'<path d="{path_d(star, True)}" fill="{RED}"/>')
     if k == 1:                              # one signature for the row, on the newest post
         inner += sig_bottom_left(BLACK, LW, LH, 150, 90)
     ink_c, accent = BLACK, RED

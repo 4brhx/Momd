@@ -2,14 +2,14 @@
 # -*- coding: utf-8 -*-
 """
 Build every asset of the كدش identity: logos, icons, social templates, print
-mock-ups, a brand board and the animated logo (with sound).
+mock-ups, a brand board, the animated logo (with sound) and the brand guide (PDF).
 
 usage:
   python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--work DIR] [--only a,b]
     FONT_DIR     ReadexPro-400/600/700.ttf and PlaypenSansArabic-700.ttf (Google Fonts, OFL)
     REEL_CACHE   the reel's cache (card_XX.npz, poster_XX_V.png), see ../reel/make_reel.py --cache
     REEL_FRAMES  the reel's drawings (u_000.png ...) used in the profile preview
-    --only       any of: logos, drawings, icons, templates, print, profile, board, motion
+    --only       any of: logos, drawings, icons, templates, print, profile, board, motion, guide
 Needs numpy, scipy, Pillow, node + playwright (raster.js) and ffmpeg.
 """
 import argparse
@@ -432,6 +432,422 @@ def build_board():
 
 
 # ---------------------------------------------------------------------------
+# brand guide: the brand book as an A4 PDF (kadash-brand-guide.pdf)
+AR_DIGITS = str.maketrans('0123456789.', '٠١٢٣٤٥٦٧٨٩٫')
+
+
+def ar(x):
+    return str(x).translate(AR_DIGITS)
+
+
+GUIDE_CSS = """
+@page { size: 210mm 297mm; margin: 0 }
+* { box-sizing: border-box }
+html, body { margin: 0; background: #fff }
+body { font-family: 'Readex Pro', sans-serif; color: #0B0707; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.pg { width: 210mm; height: 296.8mm; position: relative; overflow: hidden; padding: 60px 60px 96px; break-after: page }
+.pg:last-child { break-after: auto }
+.cover { background: #D91D26; padding: 0 }
+.abs { position: absolute }
+svg.abs { left: 0; top: 0 }
+.kicker { font: 600 15px/1 'Readex Pro'; color: #A8121B; margin-bottom: 12px }
+h1 { font: 700 44px/1.15 'Readex Pro'; color: #D91D26; margin: 0 0 16px }
+h2 { font: 700 19px/1.3 'Readex Pro'; margin: 22px 0 10px }
+p, li { font: 400 15px/1.8 'Readex Pro'; margin: 0 0 6px }
+ul, ol { margin: 0; padding: 0 22px 0 0 }
+ol { list-style-type: arabic-indic }
+b { font-weight: 600 }
+.note { font: 700 18px/1.6 'Playpen Sans Arabic'; color: #D91D26 }
+.small { font: 400 13px/1.6 'Readex Pro'; color: #A8121B }
+.ltr { direction: ltr; unicode-bidi: isolate; white-space: nowrap }
+.foot { position: absolute; left: 60px; right: 60px; bottom: 34px; display: flex; justify-content: space-between;
+        align-items: center; font: 400 12px/1 'Readex Pro'; color: #A8121B }
+.foot img { height: 26px }
+.tile { display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative }
+.paper { background: #fff; box-shadow: inset 0 0 0 1px #EBD9D6 }
+.pinkbg { background: #F5D3CF }
+.redbg { background: #D91D26 }
+.cap { font: 400 13px/1.6 'Readex Pro'; margin-top: 6px }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 16px }
+.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 14px }
+.rule { background: #D91D26; color: #fff; font: 600 18px/1.6 'Readex Pro'; padding: 16px 20px; margin-top: 18px }
+.no { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: #0B0707;
+      color: #fff; font: 700 16px/24px 'Readex Pro'; text-align: center }
+table { border-collapse: collapse; width: 100% }
+td, th { font: 400 14px/1.5 'Readex Pro'; padding: 6px 8px; border-bottom: 1px solid #EBD9D6; text-align: right;
+         vertical-align: top }
+th { font-weight: 600; color: #A8121B }
+.edge { box-shadow: 0 0 0 1px #EBD9D6 }
+"""
+
+
+def guide_markers(pts, r=27, fs=30, lw=3, color=RED):
+    """Numbered markers: pts = [((x, y) on the art, (x, y) of the marker)]."""
+    s = []
+    for k, ((x, y), (mx, my)) in enumerate(pts, 1):
+        s.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{mx:.1f}" y2="{my:.1f}" stroke="{color}" stroke-width="{lw}"/>'
+                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{lw * 2.2:.1f}" fill="{color}"/>'
+                 f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="{r}" fill="{color}"/>'
+                 f'<text x="{mx:.1f}" y="{my + fs * 0.36:.1f}" text-anchor="middle" font-family="Readex Pro" '
+                 f'font-weight="700" font-size="{fs}" fill="#fff">{ar(k)}</text>')
+    return ''.join(s)
+
+
+def guide_anatomy(width):
+    """The black wordmark with numbered markers on its features."""
+    art = NameArt(seed=3)
+    body, w, h = wordmark(BLACK)
+
+    def at(x, y):        # name units -> wordmark box
+        return x - art.x0 + 24.0, y - art.y0 + 24.0
+    feats = [(at(750, -300), (75, 10)), (at(600, 0), (0, 100)), (at(*art.ball), (-60, -95)), (at(258, -206), (-90, -30))]
+    pts = [((x, y), (x + dx, y + dy)) for (x, y), (dx, dy) in feats]
+    pad = 110
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" viewBox="{-pad} {-pad} {w + 2 * pad:.1f} '
+            f'{h + 2 * pad:.1f}" style="display:block;margin:0 auto">{body}{guide_markers(pts)}</svg>')
+
+
+def guide_clearspace(width):
+    """Clear space around the wordmark: the height of the dal's head on every side."""
+    body, w, h = wordmark(BLACK)
+    m, c = 24.0, 114.0
+    x0, y0, x1, y1 = m, m, w - m, h - m
+    pad = c + 24
+    ym = (y0 + y1) / 2
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" viewBox="{x0 - pad:.1f} {y0 - pad:.1f} '
+            f'{x1 - x0 + 2 * pad:.1f} {y1 - y0 + 2 * pad:.1f}" style="display:block;flex:none">'
+            f'<rect x="{x0 - c:.1f}" y="{y0 - c:.1f}" width="{x1 - x0 + 2 * c:.1f}" height="{y1 - y0 + 2 * c:.1f}" '
+            f'fill="{PINK}"/><rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" fill="#fff"/>'
+            f'{body}<path d="M{x1:.1f} {ym:.1f} H{x1 + c:.1f} M{x1:.1f} {ym - 18:.1f} V{ym + 18:.1f} '
+            f'M{x1 + c:.1f} {ym - 18:.1f} V{ym + 18:.1f}" stroke="{RED}" stroke-width="6" fill="none"/>'
+            f'<text x="{x1 + c / 2:.1f}" y="{ym - 30:.1f}" text-anchor="middle" font-family="Readex Pro" '
+            f'font-weight="700" font-size="60" fill="{RED}">د</text></svg>')
+
+
+def guide_drawing_figure(Wf, Hf):
+    """The drawing language on one blob: the line (white inside, black outside), the blob, spray, pencil arc."""
+    from kadash import ICONS
+    rng = np.random.default_rng(83)
+    blob = Blob(Wf * 0.5, Hf * 0.5, Wf * 0.24, Hf * 0.36, 2.3, -0.03, make_harm(rng, 0.045, 0.0022))
+    outline = path_d(blob.outline(), True)
+    s, k = 5.4, 0.9
+
+    def tr(p):           # icon units -> figure, the S-scroll turned on its side
+        p = np.asarray(p, float)
+        return np.stack([Wf * 0.5 + (p[:, 1] - 50) * s, Hf * 0.5 + (p[:, 0] - 50) * s * k], 1)
+    lines = [wobble(tr(l), rng, 1.0, 120.0, step=2.0) for l in ICONS['scroll']['lines']]
+    balls = [tr([[f[1], f[2]]])[0] for f in ICONS['scroll']['fills']]
+
+    def bar(color):
+        return (f'<g fill="none" stroke="{color}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">' +
+                ''.join(f'<path d="{path_d(l)}"/>' for l in lines) + '</g>' +
+                ''.join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="13" fill="{color}"/>' for x, y in balls))
+    deco = marks(rng, blob, [(200, 240, 0.28, 22)], [(-40, 1.0, 1.08)], 1.0, 2.4)
+
+    def pt(deg, d=0.0, mult=1.0):
+        x, y = blob.point(math.radians(deg), d, mult)
+        return float(x), float(y)
+    e = pt(250)
+    sp = pt(200, 26)
+    a = pt(-40 + math.degrees(0.5), 0, 1.08)
+    pts = [((Wf * 0.5, Hf * 0.5), (Wf * 0.5 + 40, Hf * 0.5 - 58)), (e, (e[0] - 30, e[1] - 34)),
+           (sp, (sp[0] - 58, sp[1] - 8)), (a, (a[0] + 48, a[1] - 10))]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{Wf}" height="{Hf}" viewBox="0 0 {Wf} {Hf}" '
+            f'style="display:block"><defs><clipPath id="gd"><path d="{outline}"/></clipPath></defs>'
+            f'<path d="{outline}" fill="{RED}"/>{bar(BLACK)}<g clip-path="url(#gd)">{bar(WHITE)}</g>{deco}'
+            f'{guide_markers(pts, r=16, fs=18, lw=2, color=BLACK)}</svg>')
+
+
+def build_guide():
+    def f(*p):
+        return file_url(out(*p))
+    W, H = 794, 1123
+    pages = []
+    num = [1]
+
+    def section(title, inner):
+        num[0] += 1
+        n = num[0]
+        pages.append(f'<section class="pg"><div class="kicker">{ar(str(n - 1).zfill(2))}</div><h1>{title}</h1>{inner}'
+                     f'<div class="foot"><span>دليل هوية كدش · {ar(n)}</span>'
+                     f'<img src="{f("logo", "kadash-wordmark-red.png")}" alt=""></div></section>')
+
+    # 1. cover: full red, the white wordmark, the star bleeding off the corner
+    rng = np.random.default_rng(91)
+    cx, cy, R = 150, 1010, 250
+    ring = Blob(cx, cy, R * 1.22, R * 1.22, 2.0, 0, make_harm(rng, 0.03, 0.002))
+    st = wobble(star_polygon(cx, cy, R), rng, 1.6, 70.0, closed=True, step=1.0)
+    deco = (f'<path d="{path_d(st, True)}" fill="{BLACK}"/><circle cx="{cx + R * 0.31:.0f}" cy="{cy - R * 0.3:.0f}" '
+            f'r="{R * 0.11:.0f}" fill="{WHITE}"/>' + marks(rng, ring, [(330, 260, 0.35, 22)], [(-62, 1.2, 1.0)], 1.0, 2.6))
+    pages.append(f'<section class="pg cover">{svg_layer(W, H, deco)}'
+                 f'<img class="abs" src="{f("logo", "kadash-wordmark-white.png")}" style="left:137px;top:240px;width:520px">'
+                 '<div class="abs" style="left:60px;right:60px;top:590px;text-align:center;color:#fff">'
+                 '<div style="font:700 44px/1.3 \'Readex Pro\'">دليل الهوية البصرية</div>'
+                 '<div style="font:700 21px/1.6 \'Playpen Sans Arabic\';margin-top:12px">'
+                 'رسومات حديد الشبابيك والأبواب · حبر على ورق</div></div>'
+                 '<div class="abs" style="right:60px;bottom:48px;color:#fff;font:400 15px/1 \'Readex Pro\'">٢٠٢٦</div>'
+                 '</section>')
+
+    # 2. the idea
+    chips = ''.join(f'<div style="flex:1;height:64px;background:{c};color:{t};{b}display:flex;align-items:flex-end;'
+                    f'padding:10px 12px;font:600 15px/1 \'Readex Pro\'">{n}</div>'
+                    for n, c, t, b in (('أحمر', RED, '#fff', ''), ('حبر', BLACK, '#fff', ''),
+                                       ('ورق', WHITE, BLACK, 'box-shadow:inset 0 0 0 1px #EBD9D6;')))
+    section('الفكرة',
+            '<p>كدش توقيع رسومات حديد الشبابيك والأبواب والمحجّرات، مرسومة باليد بالحبر على الورق. الهوية من نفس عالم '
+            'الريل: فقاعة حمرا، خط حبر يرجف شوية مثل خط اليد، رذاذ أسود، وقوس رصاص يدور على الحافة. والنجمة الثمانية '
+            'اللي بالسندانة صارت العين.</p>'
+            f'<img src="{f("logo", "kadash-stamp.png")}" style="display:block;width:580px;margin:30px auto 8px">'
+            '<div class="rule">القاعدة الأساسية: داخل الفقاعة الحمرا الخط أبيض، وبرّاها يصير أسود. تمشي على الشعار، '
+            'على الرسومات، وعلى كل تصميم جديد.</div>'
+            '<h2>ثلاث ألوان</h2><p>الأحمر هو البطل، والأسود للحبر، والأبيض للورق. الوردي والبرتقالي لمسات بس.</p>'
+            f'<div style="display:flex;gap:10px;margin-top:8px">{chips}</div>')
+
+    # 3. anatomy
+    section('تشريح الشعار',
+            '<p>الاسم مرسوم كقضيب حديد واحد ملوي، بسماكة وحدة ورؤوس مدورة، مثل الحديد اللي ترسمه.</p>' +
+            guide_anatomy(674) +
+            '<ol style="margin-top:12px"><li>الكاف بخط مائل طويل.</li><li>كشيدة طويلة تمشي تحت الدال.</li>'
+            '<li>الشين تخلص بلفّة مثل زخرفة الحديد المطاوع، وراسها كرة.</li>'
+            '<li>النقاط الثلاث معينات، مثل معينات الشبابيك.</li></ol>'
+            '<h2>العين</h2><div style="display:flex;gap:24px;align-items:center">'
+            f'<img src="{f("logo", "kadash-symbol.png")}" style="width:140px;flex:none">'
+            '<p style="margin:0">النجمة الثمانية من السندانة اللي برسمتك، سودا داخل فقاعة حمرا ومعها لمعة بيضا، فتصير عين. '
+            'تنفع للمساحات الصغيرة، الستيكر، والعلامة المائية.</p></div>')
+
+    # 4. versions
+    def ver(src, bg, cap, name, h=136, extra='', span=False):
+        return (f'<div{" style=\"grid-column:1 / -1\"" if span else ""}><div class="tile {bg}" style="height:{h}px">'
+                f'<img src="{src}" style="max-width:72%;max-height:74%{extra}"></div>'
+                f'<div class="cap"><b class="ltr">{name}</b> · {cap}</div></div>')
+    vers = (ver(f('logo', 'kadash-stamp.png'), 'paper', 'الشعار الأساسي، على الأبيض بس.', 'kadash-stamp') +
+            ver(f('logo', 'kadash-wordmark-red.png'), 'paper', 'التوقيع على الأبيض.', 'kadash-wordmark-red') +
+            ver(f('logo', 'kadash-wordmark-white.png'), 'redbg', 'على الأحمر أو فوق صورة غامقة.',
+                'kadash-wordmark-white') +
+            ver(f('logo', 'kadash-wordmark-black.png'), 'pinkbg', 'على الأبيض أو الوردي.', 'kadash-wordmark-black') +
+            ver(f('logo', 'kadash-symbol.png'), 'paper', 'العين، للمساحات الصغيرة.', 'kadash-symbol') +
+            ver(f('logo', 'kadash-avatar.png'), 'paper', 'صورة البروفايل، تنقص دائرة.', 'kadash-avatar',
+                extra=';border-radius:50%') +
+            ver(f('logo', 'kadash-lockup.png'), 'paper', 'أفقي: هيدر موقع، فاتورة، ورق رسمي.', 'kadash-lockup',
+                h=120, span=True))
+    section('نسخ الشعار', f'<div class="g2">{vers}</div>'
+            '<p class="small" style="margin-top:12px">كل نسخة موجودة SVG للطباعة والتكبير، وPNG بعرض 2400px للنشر.</p>')
+
+    # 5. rules
+    art = NameArt(seed=3)
+    tw = 160
+    ts = tw / 1080
+    sw = 170
+    sh = sw * art.size[1] / art.size[0]
+    thumb = (f'<div style="position:relative;width:{tw}px;height:{1350 * ts:.0f}px;flex:none" class="edge">'
+             f'<img src="{f("templates", "post-drawing.png")}" style="width:100%;height:100%;display:block">'
+             f'<div style="position:absolute;left:{48 * ts - 3:.1f}px;top:{(1350 - 48 - sh) * ts - 3:.1f}px;'
+             f'width:{sw * ts + 6:.1f}px;height:{sh * ts + 6:.1f}px;outline:2px dashed {RED}"></div></div>')
+
+    def dont(inner, cap, bg='paper'):
+        return (f'<div><div class="tile {bg}" style="height:96px">{inner}<span class="no">×</span></div>'
+                f'<div class="cap">{cap}</div></div>')
+    wm = f('logo', 'kadash-wordmark-red.png')
+    donts = (dont(f'<img src="{f("logo", "kadash-stamp.png")}" style="max-width:82%;max-height:82%">',
+                  'الختم على أحمر', 'redbg') +
+             dont(f'<img src="{wm}" style="max-width:58%;max-height:70%;transform:scaleX(1.6)">', 'تمطيط') +
+             dont(f'<img src="{wm}" style="max-width:76%;max-height:70%;filter:drop-shadow(4px 4px 0 #0B0707)">',
+                  'ظل أو إطار') +
+             dont('<span style="font:700 40px/1 \'Readex Pro\';color:#D91D26">كدش</span>', 'الاسم مكتوب بخط'))
+    section('قواعد الشعار',
+            '<h2 style="margin-top:0">مساحة فاضية</h2><div style="display:flex;gap:24px;align-items:center">' +
+            guide_clearspace(300) +
+            '<p style="margin:0">خلي حول الشعار مساحة فاضية بقد ارتفاع الدال على الأقل (المنطقة الوردية). '
+            'لا نص، ولا صورة، ولا حافة الصفحة داخلها.</p></div>'
+            '<h2>أصغر حجم</h2><table><tr><th>النسخة</th><th>على الشاشة</th><th>بالطباعة</th></tr>'
+            '<tr><td>التوقيع</td><td>90px عرض</td><td>25 ملم</td></tr>'
+            '<tr><td>الختم</td><td>200px عرض</td><td>40 ملم</td></tr>'
+            '<tr><td>العين</td><td>48px</td><td>12 ملم</td></tr></table>'
+            '<h2>التوقيع على البوست</h2><div style="display:flex;gap:24px;align-items:center">' + thumb +
+            '<p style="margin:0">على بوست 1080px: التوقيع من 150 إلى 170px عرض، أسفل يسار، وبعيد 48px عن الحافتين. '
+            'أسود على الأبيض، وأبيض على الأحمر.</p></div>'
+            f'<h2>لا تسوي</h2><div class="g4">{donts}</div>')
+
+    # 6. colours
+    big = (f'<div style="background:{RED};color:#fff;height:190px;padding:18px 22px;display:flex;flex-direction:column;'
+           'justify-content:flex-end"><div style="font:700 30px/1.2 \'Readex Pro\'">أحمر كدش</div>'
+           '<div class="ltr" style="font:400 15px/1.6 \'Readex Pro\';text-align:right">#D91D26 · RGB 217 29 38</div></div>')
+    sw5 = [('حبر', '#0B0707', '11 7 7', '#fff'), ('ورق', '#FFFFFF', '255 255 255', BLACK),
+           ('وردي', '#F5D3CF', '245 211 207', BLACK), ('أحمر غامق', '#A8121B', '168 18 27', '#fff'),
+           ('برتقالي', '#E8361E', '232 54 30', BLACK)]
+    small_sw = ''.join(
+        f'<div style="flex:1;height:150px;background:{c};color:{t};padding:12px;display:flex;flex-direction:column;'
+        f'justify-content:flex-end;{"box-shadow:inset 0 0 0 1px #EBD9D6;" if c == "#FFFFFF" else ""}">'
+        f'<div style="font:600 16px/1.3 \'Readex Pro\'">{n}</div>'
+        f'<div class="ltr" style="font:400 12px/1.5 \'Readex Pro\';text-align:right">{c}<br>RGB {rgb}</div></div>'
+        for n, c, rgb, t in sw5)
+    bar_ = ''.join(f'<div style="flex:{k};background:{c}"></div>' for k, c in
+                   ((55, RED), (28, WHITE), (12, BLACK), (3, PINK), (2, '#E8361E')))
+    pairs = [('#D91D26', '#fff', 'أبيض على أحمر', '5.06:1', 'كل الأحجام'),
+             ('#FFFFFF', BLACK, 'أسود على أبيض', '20:1', 'كل الأحجام'),
+             ('#F5D3CF', BLACK, 'أسود على وردي', '14.4:1', 'كل الأحجام'),
+             ('#FFFFFF', RED, 'أحمر على أبيض', '5.06:1', 'عناوين وروابط'),
+             ('#FFFFFF', '#A8121B', 'أحمر غامق على أبيض', '7.59:1', 'نص ثانوي'),
+             ('#D91D26', BLACK, 'أسود على أحمر', '3.96:1', 'بس 24px وفوق')]
+    chips6 = ''.join(
+        f'<div><div class="tile" style="height:76px;background:{bg};color:{fg};font:700 28px/1 \'Readex Pro\';'
+        f'{"box-shadow:inset 0 0 0 1px #EBD9D6" if bg == "#FFFFFF" else ""}">شبّاك</div>'
+        f'<div class="cap">{n} · <span class="ltr">{r}</span> · {u}</div></div>' for bg, fg, n, r, u in pairs)
+    section('الألوان',
+            big + f'<div style="display:flex;gap:12px;margin-top:12px">{small_sw}</div>'
+            f'<h2>التوزيع</h2><div class="edge" style="display:flex;height:34px">{bar_}</div>'
+            '<p class="small" style="margin-top:6px">أحمر 55٪ · أبيض 28٪ · أسود 12٪ · الوردي والبرتقالي لمسات بس.</p>'
+            f'<h2>النص المسموح</h2><div class="g3">{chips6}</div>'
+            '<p class="small" style="margin-top:8px">البرتقالي مو للنص على الأبيض (<span class="ltr">4.22:1</span>). '
+            'إذا لازم نص على البرتقالي فهو أسود.</p>')
+
+    # 7. type
+    rows = [('display', '64 / 68', 'Readex 700', 'عنوان واحد كبير (150px على بوست 1080)'),
+            ('headline', '40 / 48', 'Readex 700', 'عنوان صفحة، غلاف ريل'),
+            ('title', '24 / 32', 'Readex 600', 'اسم الرسمة، عنوان قسم'),
+            ('body', '17 / 28', 'Readex 400', 'الكابشن والنص'),
+            ('caption', '14 / 22', 'Readex 400', 'المادة والتاريخ'),
+            ('note', '22 / 32', 'Playpen 700', 'ملاحظة بخط اليد (46px على بوست 1080)')]
+    trs = ''.join(f'<tr><td class="ltr" style="text-align:right">{a}</td><td class="ltr" style="text-align:right">{b}</td>'
+                  f'<td class="ltr" style="text-align:right">{c}</td><td>{d}</td></tr>' for a, b, c, d in rows)
+    weights = ''.join(f'<div style="font:{w} 28px/1.5 \'Readex Pro\'">شبابيك وأبواب من حديد '
+                      f'<span class="small ltr">{w}</span></div>' for w in (400, 600, 700))
+    section('الخط',
+            '<div class="ltr" style="font:700 52px/1.1 \'Readex Pro\';text-align:right">Readex Pro</div>'
+            '<p class="small" style="margin:8px 0 10px">لكل النصوص المطبوعة: 700 للعناوين، 600 للعناوين الفرعية، 400 للنص.</p>'
+            '<div style="font:400 21px/1.7 \'Readex Pro\'">ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي</div>'
+            '<div style="font:400 23px/1.7 \'Readex Pro\'">٠١٢٣٤٥٦٧٨٩</div>'
+            f'<div style="margin-top:8px">{weights}</div>'
+            '<div class="ltr" style="font:700 34px/1.3 \'Playpen Sans Arabic\';color:#D91D26;margin-top:24px;'
+            'text-align:right">Playpen Sans Arabic</div>'
+            '<p class="small" style="margin:6px 0 6px">بس لملاحظة قصيرة بخط اليد، سطر واحد.</p>'
+            '<div style="font:700 30px/1.5 \'Playpen Sans Arabic\'">رسم باليد · حبر على ورق</div>'
+            '<h2>الأحجام</h2><table><tr><th>النمط</th><th>الحجم / السطر</th><th>الخط</th><th>وين</th></tr>'
+            f'{trs}</table>'
+            '<p class="small" style="margin-top:8px">الخطين مجانيين من Google Fonts. بالنص العربي الأرقام هندية (١٢٣).</p>')
+
+    # 8. drawing language
+    riso = file_url(os.path.join(A.cache, 'poster_06_0.png'))
+    section('لغة الرسم',
+            guide_drawing_figure(674, 340) +
+            '<ol style="margin-top:10px"><li><b>الخط:</b> سماكة وحدة، رؤوس مدورة، ورجفة يد خفيفة. أبيض داخل الفقاعة، '
+            'وأسود برّاها.</li><li><b>الفقاعة:</b> شكل عضوي ناعم، أبداً دائرة كاملة أو بيضوي هندسي.</li>'
+            '<li><b>الرذاذ:</b> نقاط سودا لازقة بالحافة، من جهة وحدة أو جهتين بس.</li>'
+            '<li><b>قوس الرصاص:</b> خط رفيع يدور حول الفقاعة، مرة أو مرتين.</li></ol>'
+            '<h2>الصور</h2><div style="display:flex;gap:20px;align-items:center">'
+            f'<div style="width:300px;height:150px;flex:none;background:url(\'{riso}\') 45% 45% / 520px auto"></div>'
+            '<p style="margin:0">الصور تنطبع بتأثير الريزو بأربع ألوان بس: الأبيض، الوردي، الأحمر، والأسود، '
+            'وتنحط داخل الفقاعة.</p></div>'
+            '<h2>بالحركة</h2><p>الخطوط "تغلي": تنرسم من جديد كل فريمين (12 رسمة بالثانية)، مثل الريل.</p>')
+
+    # 9. icons
+    names = {'star': 'نجمة', 'window': 'شبّاك', 'door': 'باب', 'railing': 'محجّر', 'scroll': 'لفّة', 'pencil': 'قلم',
+             'eye': 'عين'}
+    grid = ''.join(f'<div style="text-align:center"><div class="tile paper" style="height:116px">'
+                   f'<img src="{f("icons", f"icon-{n}-black.png")}" style="width:82px;height:82px"></div>'
+                   f'<div class="cap">{names[n]}</div></div>' for n in ICON_NAMES)
+    reds = ''.join(f'<div class="tile redbg" style="height:96px"><img src="{f("icons", f"icon-{n}-white.svg")}" '
+                   f'style="width:62px;height:62px"></div>' for n in ('star', 'window', 'door', 'scroll'))
+    hl = ''.join(f'<div style="text-align:center"><img src="{f("templates", f"highlight-{n}.png")}" '
+                 f'style="width:100px;height:100px;border-radius:50%;display:block;margin:0 auto">'
+                 f'<div class="cap">{label}</div></div>' for n, label in HIGHLIGHTS)
+    section('الأيقونات',
+            '<p>سبع أيقونات مرسومة بنفس قضيب الاسم: سماكة 7 بصندوق 100، ورؤوس مدورة.</p>'
+            f'<div class="g4">{grid}</div><h2>على الأحمر</h2><div class="g4">{reds}</div>'
+            f'<h2>أغلفة الهايلايت</h2><div style="display:flex;justify-content:space-between">{hl}</div>'
+            '<ul style="margin-top:14px"><li>أسود على الأبيض، أبيض على الأحمر، وأحمر على الأبيض للتأكيد.</li>'
+            '<li>لا تخلطها مع أيقونات جاهزة من مكان ثاني.</li></ul>')
+
+    # 10. instagram
+    def shot(name, w, h, cap):
+        return (f'<div style="width:{w}px;flex:none"><img class="edge" src="{f("templates", name)}" '
+                f'style="width:{w}px;height:{h}px;display:block"><div class="cap">{cap}</div></div>')
+    section('إنستغرام',
+            '<div style="display:flex;gap:25px">' +
+            shot('post-photo.png', 208, 260, '<b>كاروسيل ١</b> · صورة الريزو بالفقاعة') +
+            shot('post-drawing.png', 208, 260, '<b>كاروسيل ٢</b> · الرسمة البيضا بالفقاعة') +
+            shot('post-text.png', 208, 260, '<b>بوست نص</b> · عنوان أبيض على أحمر') + '</div>'
+            '<div style="display:flex;gap:25px;margin-top:22px">' +
+            shot('story.png', 208, 370, '<b>ستوري وغلاف ريل</b>') +
+            '<div><h2 style="margin-top:0">ملاحظات</h2><ul>'
+            '<li>بوست 1080×1350، ستوري 1080×1920.</li>'
+            '<li>بالكاروسيل الصورة أول والرسمة ثاني.</li>'
+            '<li>التوقيع دائماً أسفل يسار.</li>'
+            '<li>بالشبكة بدّل بين بوست أبيض بفقاعة وبوست أحمر كامل.</li>'
+            '<li>بالستوري خلي التوقيع فوق المنطقة اللي يغطيها التطبيق.</li>'
+            '<li>النصوص بالقوالب أمثلة؛ "شبّاك جديد" نص تجريبي.</li></ul></div></div>')
+
+    # 11. profile
+    section('شكل البروفايل',
+            '<div style="display:flex;gap:28px;align-items:flex-start"><div style="flex:1"><ul>'
+            '<li>صورة البروفايل: <span class="ltr">kadash-avatar</span>، العين على أحمر.</li>'
+            '<li>الاسم بالبروفايل ينكتب عادي: كدش.</li>'
+            '<li>البايو: رسومات حديد الشبابيك والأبواب، حبر على ورق.</li>'
+            '<li>الهايلايت: عن كدش، شبابيك، أبواب، محجّرات، زخارف.</li>'
+            '<li>الشبكة: بوستات بيضا بفقاعة حمرا، وبينهم بوستات حمرا كاملة.</li></ul></div>'
+            f'<img class="edge" src="{f("mockups", "profile-preview.png")}" style="width:400px;height:711px;flex:none">'
+            '</div>')
+
+    # 12. print
+    section('الطباعة',
+            '<div class="g2">'
+            f'<div><img class="edge" src="{f("print", "business-card-front.png")}" style="width:100%;display:block">'
+            '<div class="cap"><b>الوجه</b> · الختم على الأبيض</div></div>'
+            f'<div><img src="{f("print", "business-card-back.png")}" style="width:100%;display:block">'
+            '<div class="cap"><b>الظهر</b> · العين على الأحمر</div></div></div>'
+            '<p class="small" style="margin-top:10px">الكارت 3.5×2 إنش (89×51 ملم) بدقة 300dpi. '
+            '<span class="ltr">@kadash</span> مثال، بدّله بحسابك.</p>'
+            '<div class="g2" style="margin-top:18px">'
+            f'<div><img src="{f("print", "business-cards-mockup.png")}" style="width:100%;display:block">'
+            '<div class="cap"><b>الكارت</b> · الوجهين</div></div>'
+            f'<div><img src="{f("print", "stickers-mockup.png")}" style="width:100%;display:block">'
+            '<div class="cap"><b>ستيكرات</b> · مقصوصة بحافة بيضا</div></div></div>'
+            '<h2>ملاحظات للطباعة</h2><ul><li>اطبع من ملفات SVG حتى تبقى الخطوط حادة بأي حجم.</li>'
+            '<li>الأحمر لازم يطلع أحمر صافي، مو برتقالي ولا وردي: اطلب بروفة لون قبل الكمية.</li>'
+            '<li>الستيكرات: قص على الحافة البيضا، مو على الشكل نفسه.</li></ul>')
+
+    # 13. motion
+    frames = []
+    for k, t in enumerate((0.08, 0.25, 0.55, 0.9, 1.3, 2.9)):
+        p = work('guide', f'sting_{k}.png')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(t), '-i', out('motion', 'kadash-logo-sting-1x1.mp4'),
+                        '-vframes', '1', p], check=True)
+        frames.append((p, t))
+    fr = ''.join(f'<div><img class="edge" src="{file_url(p)}" style="width:100%;display:block">'
+                 f'<div class="cap">{ar(f"{t:.1f}")} ث</div></div>' for p, t in frames)
+    section('الشعار المتحرك',
+            f'<div class="g3">{fr}</div>'
+            '<ol style="margin-top:14px"><li>تنفخ الفقاعة الحمرا (لحد ٠٫٣ ث).</li>'
+            '<li>ينكتب الاسم بترتيب الكتابة: كـ ثم د ثم ش (٠٫٣ إلى ١٫٢ ث)، مع صوت قلم رصاص.</li>'
+            '<li>تنزل النقاط الثلاث مع ضربة حديد وجرسين (١٫٢ ث).</li>'
+            '<li>يطلع الرذاذ وقوس الرصاص، والشعار يوقف ويغلي لحد ٣ ثواني.</li></ol>'
+            '<p>نسخة 9:16 لنهاية الريل والستوري، ونسخة 1:1 للبوست. الصوت من نفس عالم موسيقى الريل (مقام حجاز).</p>')
+
+    # 14. voice + files
+    files = [('logo/', 'الشعار بكل نسخه، SVG وPNG'), ('icons/', 'الأيقونات بثلاث ألوان'),
+             ('drawings/', 'رسوماتك، أبيض وأسود على شفاف'), ('templates/', 'بوستات، ستوري، هايلايت'),
+             ('print/', 'الكارت والستيكرات'), ('mockups/', 'لوحة الهوية وشكل البروفايل'),
+             ('motion/', 'الشعار المتحرك مع الصوت'), ('kadash-brand-guide.pdf', 'هذا الدليل')]
+    ftr = ''.join(f'<tr><td class="ltr" style="text-align:right;width:220px">{a}</td><td>{b}</td></tr>' for a, b in files)
+    section('الكلام والملفات',
+            '<ul><li>قصير وواضح، بالعراقي، وبدون مبالغة.</li><li>قول شنو الرسمة وبأي مادة.</li>'
+            '<li>الكابشن سطر أو سطرين. هاشتاكات قليلة، وبدون إيموجي.</li>'
+            '<li>بالنص اكتب الاسم عادي: كدش. التوقيع على التصميم دائماً من ملفات الشعار.</li></ul>'
+            '<h2>مثال</h2><div style="background:#F5D3CF;padding:16px 20px">'
+            '<div class="note">شبّاك جديد · حبر على ورق</div>'
+            '<p style="margin:6px 0 0">محجّر بقلوب، رسمته من بيت قديم. خط بخط، مثل ما ينطرق الحديد.</p></div>'
+            f'<h2>الملفات</h2><table>{ftr}</table>'
+            '<p class="small" style="margin-top:10px">الخطوط مجانية من Google Fonts: '
+            '<span class="ltr">Readex Pro</span> و<span class="ltr">Playpen Sans Arabic</span>.</p>')
+
+    html = ('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>' + font_css() + GUIDE_CSS +
+            '</style></head><body>' + ''.join(pages) + '</body></html>')
+    write(work('guide', 'guide.html'), html)
+    raster([dict(src=work('guide', 'guide.html'), out=out('kadash-brand-guide.pdf'), w=W, h=H, bg=True, pdf=True)])
+
+
+# ---------------------------------------------------------------------------
 # animated logo: the stamp drawn on twos (12 drawings/s), with sound
 def sting_plan():
     plan = []
@@ -522,13 +938,13 @@ def main():
     ap.add_argument('--cache', required=True)
     ap.add_argument('--frames', required=True)
     ap.add_argument('--work', default=None)
-    ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,motion')
+    ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,motion,guide')
     A = ap.parse_args()
     tmp = None
     if not A.work:
         tmp = A.work = tempfile.mkdtemp(prefix='kadash-')
     steps = A.only.split(',')
-    for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'motion'):
+    for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'motion', 'guide'):
         if name in steps:
             if name == 'templates' and not os.path.exists(work('photos', 'riso-06.png')):
                 build_drawings()

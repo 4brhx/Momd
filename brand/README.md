@@ -2,6 +2,8 @@
 
 الشعار والهوية البصرية الكاملة لـ"كدش"، بنفس ثيم الريل: أحمر وأبيض وأسود، خط حبر مرسوم باليد، فقاعة حمرا، رذاذ، وقوس رصاص.
 
+`kadash-brand-guide.pdf` هو دليل الهوية كامل (14 صفحة A4): الفكرة، الشعار وقواعده، الألوان، الخط، لغة الرسم، الأيقونات، إنستغرام، الطباعة، الشعار المتحرك، والكلام.
+
 | المجلد | شنو بيه |
 | --- | --- |
 | `logo/` | الختم، التوقيع (أحمر وأسود وأبيض)، العين، الشعار الأفقي، وصورة البروفايل. SVG وPNG. |
@@ -10,7 +12,7 @@
 | `templates/` | بوستات 1080×1350، ستوري 1080×1920، وأغلفة الهايلايت. |
 | `print/` | الكارت الشخصي (وجه وظهر) وموك أب الكارت والستيكرات. |
 | `mockups/` | لوحة الهوية وشكل البروفايل. |
-| `motion/` | اللوگو المتحرك مع الصوت (9:16 و1:1). |
+| `motion/` | الشعار المتحرك مع الصوت (9:16 و1:1). |
 
 ## الألوان
 
@@ -27,14 +29,15 @@
 
 ## إعادة البناء
 
-`kadash.py` يرسم الشعار والأيقونات كفكتور، و`build.py` يطلّع كل الملفات:
+`kadash.py` يرسم الشعار والأيقونات كفكتور، و`build.py` يطلّع كل الملفات والدليل:
 
 ```
-python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES
+python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--only guide]
 ```
 
 - `FONT_DIR`: ملفات ReadexPro-400/600/700.ttf وPlaypenSansArabic-700.ttf من Google Fonts.
 - `REEL_CACHE`: كاش الريل (`../reel/make_reel.py --cache`).
 - `REEL_FRAMES`: فريمات الريل (`u_000.png` ...) لشكل البروفايل.
+- `--only`: خطوات معينة بس، من `logos,drawings,icons,templates,print,profile,board,motion,guide`. خطوة `guide` تطلّع الـPDF من الملفات اللي تطلع بالخطوات قبلها.
 
 يحتاج numpy وscipy وPillow، وnode مع playwright (`raster.js`)، وffmpeg.

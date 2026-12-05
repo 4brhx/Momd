@@ -1,0 +1,26 @@
+{
+  "intro": {
+    "editor": "boolean",
+    "default": true,
+    "tsType": "boolean",
+    "section": "Motion"
+  },
+  "boil": {
+    "editor": "boolean",
+    "default": true,
+    "tsType": "boolean",
+    "section": "Motion"
+  },
+  "cursor": {
+    "editor": "boolean",
+    "default": true,
+    "tsType": "boolean",
+    "section": "Motion"
+  },
+  "grain": {
+    "editor": "boolean",
+    "default": true,
+    "tsType": "boolean",
+    "section": "Texture"
+  }
+}

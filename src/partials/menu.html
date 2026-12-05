@@ -1,0 +1,16 @@
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+  <div data-menu role="dialog" aria-modal="true" aria-label="القائمة" style="position:fixed; inset:0; z-index:60; background:#D91D26; color:#fff; display:flex; flex-direction:column; justify-content:space-between; gap:20px; padding:16px clamp(20px,5vw,64px) 28px">
+    <div style="display:flex; align-items:center; justify-content:space-between">
+      <img src="@@kadash-wordmark-white@@" alt="كدش" style="width:110px; height:auto; display:block">
+      <button type="button" onClick="{{ closeMenu }}" style="font-family:inherit; font-size:15px; font-weight:600; padding:10px 20px; border-radius:999px; border:2px solid #fff; background:transparent; color:#fff; cursor:pointer">إغلاق</button>
+    </div>
+    <nav aria-label="القائمة" style="display:grid; gap:2px; align-content:center; flex:1; min-height:0">
+      %%LINKS%%
+    </nav>
+    <div style="display:flex; flex-wrap:wrap; gap:10px 22px; font-size:16px">
+      <a href="{{ tgLink }}" target="_blank" rel="noopener" style="color:#fff">تيليجرام</a>
+      <a href="{{ igLink }}" target="_blank" rel="noopener" style="color:#fff">إنستغرام</a>
+      <sc-if value="{{ hasPhone }}" hint-placeholder-val="{{ false }}"><a href="{{ telLink }}" dir="ltr" style="color:#fff">{{ phoneLabel }}</a></sc-if>
+    </div>
+  </div>
+</sc-if>

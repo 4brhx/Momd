@@ -1,0 +1,174 @@
+  <div style="max-width:1280px; margin:0 auto; padding:clamp(96px,11vw,160px) clamp(20px,5vw,64px); display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:clamp(48px,7vw,112px); align-items:start">
+    <div data-group style="display:grid; gap:22px; justify-items:start">
+      <div data-fx="up" style="display:flex; align-items:center; gap:12px; font-size:15px; font-weight:600"><span>٠٦</span><span style="width:22px; height:1.5px; background:currentColor; flex:none"></span><span>Discovery Meeting · جلسة تعارف</span></div>
+      <h2 style="margin:-0.19em 0 -0.31em; overflow:hidden; padding:0.25em 0 0.45em; font-size:clamp(52px,7vw,104px); line-height:1.02; font-weight:700"><span data-fx="line" data-at="60" style="display:block">اطلب موعدك</span></h2>
+      <p data-fx="up" data-at="200" style="margin:0; max-width:34ch; font-size:clamp(18px,1.5vw,21px); line-height:1.75; text-wrap:pretty">لا تحتاج إلى اختيار يوم أو ساعة. اكتب بياناتك وفكرة مشروعك باختصار، فيصلنا طلبك فورًا، ثم نتواصل معك لنتفق على الموعد الذي يناسبك.</p>
+      <ol data-fx="up" data-at="300" style="list-style:none; margin:10px 0 0; padding:0; width:100%; max-width:460px; display:grid; border-top:2px solid #fff">
+        <li style="display:flex; align-items:baseline; gap:18px; padding:16px 0; border-bottom:1px solid rgba(255,255,255,.5); font-size:17px; line-height:1.5"><span style="flex:none; width:28px; font-weight:700">٠١</span><span>تكتب بياناتك والخدمة التي تحتاجها (دقيقتان تقريبًا)</span></li>
+        <li style="display:flex; align-items:baseline; gap:18px; padding:16px 0; border-bottom:1px solid rgba(255,255,255,.5); font-size:17px; line-height:1.5"><span style="flex:none; width:28px; font-weight:700">٠٢</span><span>يصلنا طلبك مباشرة، ونتواصل معك لتحديد موعد الجلسة</span></li>
+        <li style="display:flex; align-items:baseline; gap:18px; padding:16px 0; border-bottom:1px solid rgba(255,255,255,.5); font-size:17px; line-height:1.5"><span style="flex:none; width:28px; font-weight:700">٠٣</span><span>نلتقي، نفهم مشروعك، ثم نرسل لك عرض سعر مكتوبًا</span></li>
+      </ol>
+      <div data-fx="up" data-at="380" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; font-size:16px">
+        <span>تفضّل التواصل المباشر؟</span>
+        <a href="{{ tgLink }}" target="_blank" rel="noopener" style="color:#fff; font-weight:600; text-decoration:none; border-bottom:1.5px solid currentColor; padding-bottom:2px" style-hover="color:#0B0707">تيليجرام</a>
+        <a href="{{ igLink }}" target="_blank" rel="noopener" dir="ltr" style="color:#fff; font-weight:600; text-decoration:none; border-bottom:1.5px solid currentColor; padding-bottom:2px" style-hover="color:#0B0707">{{ igHandle }}</a>
+        <sc-if value="{{ hasPhone }}" hint-placeholder-val="{{ false }}"><a href="{{ telLink }}" dir="ltr" style="color:#fff; font-weight:600; text-decoration:none; border-bottom:1.5px solid currentColor; padding-bottom:2px" style-hover="color:#0B0707">{{ phoneLabel }}</a></sc-if>
+      </div>
+      <svg data-eye viewBox="0 0 640 640" aria-hidden="true" style="width:clamp(200px,24vw,340px); height:auto; display:block; overflow:visible; margin-top:clamp(24px,4vw,56px)">
+        <defs><filter id="ew" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="43" data-boil="43"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs>
+        <g style="filter:url(#ew)">
+          <g data-fx="fade" data-at="700" style="fill:#0B0707"><sc-for list="{{ big.dots }}" as="d" hint-placeholder-count="0"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}"></circle></sc-for></g>
+          <path data-fx="draw" data-at="600" d="{{ big.arc }}" style="fill:none; stroke:#0B0707; stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round"></path>
+          <path data-fx="pop" data-at="350" d="{{ bigStar }}" style="fill:#0B0707; stroke:#0B0707; stroke-width:4; stroke-linejoin:round; transform-box:fill-box; transform-origin:center"></path>
+          <circle data-pupil data-fx="pop" data-at="800" cx="395" cy="245" r="27" style="fill:#fff; transform-box:fill-box; transform-origin:center"></circle>
+        </g>
+      </svg>
+    </div>
+
+    <div data-group>
+      <div data-request-card data-fx="up" data-at="250" style="background:#fff; color:#0B0707; border-radius:18px; overflow:hidden; box-shadow:0 40px 80px -40px rgba(11,7,7,.55); scroll-margin-top:96px">
+        <sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}">
+          <form onSubmit="{{ submit }}" noValidate="{{ true }}" aria-label="طلب جلسة تعارف" style="display:grid">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px clamp(22px,3vw,36px); background:#0B0707; color:#fff">
+              <div style="display:flex; align-items:center; gap:12px">
+                <span style="width:9px; height:9px; background:#D91D26; transform:rotate(45deg); flex:none"></span>
+                <div style="display:grid; gap:2px"><span style="font-size:16px; font-weight:700">Discovery Meeting</span><span style="font-size:13px; color:rgba(255,255,255,.72)">طلب جلسة تعارف</span></div>
+              </div>
+              <div style="font-size:13px; color:rgba(255,255,255,.75); text-align:left">الحقول المعلّمة بـ <span style="color:#E8333C">*</span> مطلوبة</div>
+            </div>
+
+            <div style="display:grid; gap:14px; padding:24px clamp(22px,3vw,36px) 0">
+              <div style="display:flex; align-items:baseline; gap:10px"><span style="font-size:13px; font-weight:700; color:#A8121B">١</span><span style="font-size:20px; font-weight:600">بياناتك</span></div>
+              <label style="display:grid; gap:7px">
+                <span style="font-size:14px; font-weight:600">الاسم الكامل <span style="color:#D91D26">*</span></span>
+                <input data-field data-name="name" name="name" autoComplete="name" value="{{ name }}" onChange="{{ onField }}" aria-invalid="{{ inv.name }}" placeholder="مثال: علي حسين" style="font-family:inherit; font-size:16px; padding:13px 15px; border:1.5px solid rgba(11,7,7,.24); border-radius:10px; outline:none; background:#fff; color:#0B0707; width:100%; box-sizing:border-box; transition:border-color .2s, box-shadow .2s">
+              </label>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:12px">
+                <label style="display:grid; gap:7px">
+                  <span style="font-size:14px; font-weight:600">رقم الهاتف <span style="color:#D91D26">*</span></span>
+                  <input data-field data-name="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value="{{ phone }}" onChange="{{ onField }}" aria-invalid="{{ inv.phone }}" placeholder="07XX XXX XXXX" style="font-family:inherit; font-size:16px; padding:13px 15px; border:1.5px solid rgba(11,7,7,.24); border-radius:10px; outline:none; background:#fff; color:#0B0707; width:100%; box-sizing:border-box; text-align:right; transition:border-color .2s, box-shadow .2s">
+                </label>
+                <label style="display:grid; gap:7px">
+                  <span style="font-size:14px; font-weight:600">معرّف تيليجرام <sc-if value="{{ tgRequired }}" hint-placeholder-val="{{ false }}"><span style="color:#D91D26">*</span></sc-if><sc-if value="{{ !tgRequired }}" hint-placeholder-val="{{ true }}"><span style="font-weight:400; color:rgba(11,7,7,.55)">(اختياري)</span></sc-if></span>
+                  <input data-field data-name="tg" name="tg" dir="ltr" autoComplete="off" autoCapitalize="off" spellCheck="false" value="{{ tg }}" onChange="{{ onField }}" aria-invalid="{{ inv.tg }}" placeholder="@username" style="font-family:inherit; font-size:16px; padding:13px 15px; border:1.5px solid rgba(11,7,7,.24); border-radius:10px; outline:none; background:#fff; color:#0B0707; width:100%; box-sizing:border-box; text-align:right; transition:border-color .2s, box-shadow .2s">
+                </label>
+              </div>
+            </div>
+
+            <div style="display:grid; gap:14px; padding:28px clamp(22px,3vw,36px) 0">
+              <div style="display:flex; align-items:baseline; gap:10px"><span style="font-size:13px; font-weight:700; color:#A8121B">٢</span><span style="font-size:20px; font-weight:600">مشروعك</span></div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:12px">
+                <label style="display:grid; gap:7px">
+                  <span style="font-size:14px; font-weight:600">اسم النشاط أو الشركة <span style="font-weight:400; color:rgba(11,7,7,.55)">(اختياري)</span></span>
+                  <input data-field data-name="biz" name="biz" autoComplete="organization" value="{{ biz }}" onChange="{{ onField }}" placeholder="مثال: مطعم الريّان" style="font-family:inherit; font-size:16px; padding:13px 15px; border:1.5px solid rgba(11,7,7,.24); border-radius:10px; outline:none; background:#fff; color:#0B0707; width:100%; box-sizing:border-box; transition:border-color .2s, box-shadow .2s">
+                </label>
+                <label style="display:grid; gap:7px">
+                  <span style="font-size:14px; font-weight:600">مجال العمل <span style="font-weight:400; color:rgba(11,7,7,.55)">(اختياري)</span></span>
+                  <input data-field data-name="field" name="field" value="{{ field }}" onChange="{{ onField }}" placeholder="مطعم، عيادة، متجر ملابس…" style="font-family:inherit; font-size:16px; padding:13px 15px; border:1.5px solid rgba(11,7,7,.24); border-radius:10px; outline:none; background:#fff; color:#0B0707; width:100%; box-sizing:border-box; transition:border-color .2s, box-shadow .2s">
+                </label>
+              </div>
+              <div data-field data-name="services" tabIndex="-1" role="group" aria-label="الخدمة المطلوبة" aria-invalid="{{ inv.services }}" style="display:grid; gap:10px; margin:0 -10px; padding:8px 10px 10px; border-radius:12px; border:1.5px solid transparent; outline:none; transition:border-color .2s, background .2s">
+                <span style="font-size:14px; font-weight:600">ما الذي تحتاجه؟ <span style="color:#D91D26">*</span> <span style="font-weight:400; color:rgba(11,7,7,.55)">يمكنك اختيار أكثر من خدمة</span></span>
+                <div style="display:flex; flex-wrap:wrap; gap:8px">
+                  <sc-for list="{{ svcOpts }}" as="c" hint-placeholder-count="7">
+                    <button type="button" data-chip onClick="{{ c.toggle }}" aria-pressed="{{ c.on }}" style="font-family:inherit; font-size:15px; font-weight:600; padding:9px 16px; border-radius:999px; border:1.5px solid {{ c.bd }}; background:{{ c.bg }}; color:{{ c.fg }}; cursor:pointer; transition:background .2s, border-color .2s, color .2s" style-hover="border-color:#D91D26">{{ c.label }}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:grid; gap:10px">
+                <span style="font-size:14px; font-weight:600">الميزانية التقريبية <span style="font-weight:400; color:rgba(11,7,7,.55)">(اختياري، تساعدنا على اقتراح الحل الأنسب)</span></span>
+                <div style="display:flex; flex-wrap:wrap; gap:8px">
+                  <sc-for list="{{ budgetOpts }}" as="c" hint-placeholder-count="5">
+                    <button type="button" data-chip onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family:inherit; font-size:14px; font-weight:600; padding:8px 14px; border-radius:999px; border:1.5px solid {{ c.bd }}; background:{{ c.bg }}; color:{{ c.fg }}; cursor:pointer; transition:background .2s, border-color .2s, color .2s" style-hover="border-color:#D91D26">{{ c.label }}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:grid; gap:10px">
+                <span style="font-size:14px; font-weight:600">متى تحتاج المشروع؟ <span style="font-weight:400; color:rgba(11,7,7,.55)">(اختياري)</span></span>
+                <div style="display:flex; flex-wrap:wrap; gap:8px">
+                  <sc-for list="{{ timeOpts }}" as="c" hint-placeholder-count="4">
+                    <button type="button" data-chip onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family:inherit; font-size:14px; font-weight:600; padding:8px 14px; border-radius:999px; border:1.5px solid {{ c.bd }}; background:{{ c.bg }}; color:{{ c.fg }}; cursor:pointer; transition:background .2s, border-color .2s, color .2s" style-hover="border-color:#D91D26">{{ c.label }}</button>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid; gap:14px; padding:28px clamp(22px,3vw,36px) 0">
+              <div style="display:flex; align-items:baseline; gap:10px"><span style="font-size:13px; font-weight:700; color:#A8121B">٣</span><span style="font-size:20px; font-weight:600">أخبرنا أكثر</span></div>
+              <label style="display:grid; gap:7px">
+                <span style="font-size:14px; font-weight:600">فكرة المشروع <span style="font-weight:400; color:rgba(11,7,7,.55)">(اختياري)</span></span>
+                <textarea data-field data-name="details" name="details" rows="4" value="{{ details }}" onChange="{{ onField }}" placeholder="ماذا تريد أن يفعل الموقع؟ هل لديك موقع حالي، أو أمثلة تعجبك؟" style="font-family:inherit; font-size:16px; line-height:1.7; padding:13px 15px; border:1.5px solid rgba(11,7,7,.24); border-radius:10px; outline:none; background:#fff; color:#0B0707; width:100%; box-sizing:border-box; resize:vertical; min-height:120px; transition:border-color .2s, box-shadow .2s"></textarea>
+                <span style="font-size:12px; color:rgba(11,7,7,.5); text-align:left">{{ detailsCount }} / ٢٥٠٠</span>
+              </label>
+              <div style="display:grid; gap:10px">
+                <span style="font-size:14px; font-weight:600">كيف تفضّل أن نتواصل معك؟</span>
+                <div style="display:flex; flex-wrap:wrap; gap:8px">
+                  <sc-for list="{{ contactOpts }}" as="c" hint-placeholder-count="2">
+                    <button type="button" data-chip onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family:inherit; font-size:15px; font-weight:600; padding:9px 18px; border-radius:999px; border:1.5px solid {{ c.bd }}; background:{{ c.bg }}; color:{{ c.fg }}; cursor:pointer; transition:background .2s, border-color .2s, color .2s" style-hover="border-color:#D91D26">{{ c.label }}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <div aria-hidden="true" style="position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap">
+                <label>Website <input name="website" tabIndex="-1" autoComplete="off" value="{{ website }}" onChange="{{ onField }}"></label>
+              </div>
+            </div>
+
+            <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}">
+              <div role="alert" style="display:grid; gap:10px; margin:22px clamp(22px,3vw,36px) 0; padding:14px 16px; border-radius:10px; background:#FDF6F5; border:1.5px solid #F5D3CF; font-size:15px; line-height:1.6; color:#A8121B; font-weight:600">
+                <span>{{ err }}</span>
+                <sc-if value="{{ sendFailed }}" hint-placeholder-val="{{ false }}">
+                  <a href="{{ tgLink }}" target="_blank" rel="noopener" style="justify-self:start; display:inline-flex; padding:9px 18px; border-radius:999px; background:#0B0707; color:#fff; font-size:14px; text-decoration:none" style-hover="background:#D91D26; color:#fff">راسلنا على تيليجرام</a>
+                </sc-if>
+              </div>
+            </sc-if>
+            <div aria-hidden="true" style="position:relative; height:0; margin:28px 22px 0; border-top:2px dashed rgba(11,7,7,.2)"><span style="position:absolute; top:-13px; right:-36px; width:28px; height:28px; border-radius:50%; background:#D91D26"></span><span style="position:absolute; top:-13px; left:-36px; width:28px; height:28px; border-radius:50%; background:#D91D26"></span></div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:24px clamp(22px,3vw,36px); background:#FDF6F5">
+              <div style="display:grid; gap:2px; max-width:30ch">
+                <span style="font-size:13px; color:rgba(11,7,7,.62)">بدون موعد مسبق</span>
+                <span style="font-size:15px; font-weight:600; line-height:1.5">نتواصل معك لنتفق على وقت الجلسة</span>
+              </div>
+              <button type="submit" disabled="{{ sending }}" aria-busy="{{ sending }}" style="display:inline-flex; align-items:center; gap:10px; font-family:inherit; font-size:17px; font-weight:600; padding:15px 30px; border-radius:999px; border:none; background:#D91D26; color:#fff; cursor:pointer; transition:background .2s" style-hover="background:#A8121B">
+                <sc-if value="{{ notSending }}" hint-placeholder-val="{{ true }}"><span>أرسل الطلب</span><span aria-hidden="true">←</span></sc-if>
+                <sc-if value="{{ sending }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width:16px; height:16px; border-radius:50%; border:2.5px solid rgba(255,255,255,.4); border-top-color:#fff; animation:kd-spin .8s linear infinite; flex:none"></span><span>جارٍ الإرسال…</span></sc-if>
+              </button>
+            </div>
+          </form>
+        </sc-if>
+
+        <sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display:grid">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px clamp(22px,3vw,36px); background:#0B0707; color:#fff">
+              <div style="display:grid; gap:2px"><span style="font-size:16px; font-weight:700">Discovery Meeting</span><span style="font-size:13px; color:rgba(255,255,255,.72)">طلب جلسة تعارف</span></div>
+              <span style="padding:7px 14px; border-radius:999px; background:#D91D26; font-size:13px; font-weight:600">تم الإرسال</span>
+            </div>
+            <div style="position:relative; display:grid; gap:22px; padding:clamp(26px,3.2vw,40px) clamp(22px,3vw,36px) 0">
+              <svg data-stamp viewBox="0 0 120 120" aria-hidden="true" style="position:absolute; top:16px; left:clamp(16px,3vw,30px); width:clamp(92px,10vw,120px); height:auto; transform:rotate(-12deg); overflow:visible; mix-blend-mode:multiply">
+                <defs><path id="kstp" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"></path></defs>
+                <circle cx="60" cy="60" r="57" style="fill:none; stroke:#D91D26; stroke-width:2.5"></circle>
+                <circle cx="60" cy="60" r="33" style="fill:none; stroke:#D91D26; stroke-width:1.5"></circle>
+                <text textLength="276" lengthAdjust="spacing" style="font-family:'Readex Pro',sans-serif; font-weight:700; font-size:10.5px; fill:#D91D26; direction:ltr"><textPath href="#kstp">RECEIVED ◆ DISCOVERY MEETING ◆ </textPath></text>
+                <image href="@@kadash-symbol@@" x="42" y="42" width="36" height="36"></image>
+              </svg>
+              <div style="display:grid; gap:6px; padding-left:clamp(100px,12vw,130px)">
+                <span style="font-size:15px; font-weight:600; color:#A8121B">وصلنا طلبك، شكرًا لك</span>
+                <span style="font-size:clamp(26px,3vw,38px); line-height:1.2; font-weight:700; overflow-wrap:anywhere">{{ sentName }}</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:rgba(11,7,7,.14); border:1px solid rgba(11,7,7,.14); border-radius:12px; overflow:hidden">
+                <div style="display:grid; gap:4px; padding:14px 16px; background:#fff"><span style="font-size:13px; color:rgba(11,7,7,.62)">رقم الطلب</span><span dir="ltr" style="font-size:18px; font-weight:700; text-align:right">{{ sentId }}</span></div>
+                <div style="display:grid; gap:4px; padding:14px 16px; background:#fff; min-width:0"><span style="font-size:13px; color:rgba(11,7,7,.62)">الهاتف</span><span dir="ltr" style="font-size:18px; font-weight:700; text-align:right; overflow-wrap:anywhere">{{ sentPhone }}</span></div>
+                <div style="grid-column:1 / -1; display:grid; gap:4px; padding:14px 16px; background:#fff; min-width:0"><span style="font-size:13px; color:rgba(11,7,7,.62)">الخدمة المطلوبة</span><span style="font-size:17px; font-weight:700; line-height:1.5">{{ sentSvc }}</span></div>
+              </div>
+            </div>
+            <div aria-hidden="true" style="position:relative; height:0; margin:28px 22px 0; border-top:2px dashed rgba(11,7,7,.2)"><span style="position:absolute; top:-13px; right:-36px; width:28px; height:28px; border-radius:50%; background:#D91D26"></span><span style="position:absolute; top:-13px; left:-36px; width:28px; height:28px; border-radius:50%; background:#D91D26"></span></div>
+            <div style="display:grid; gap:18px; padding:24px clamp(22px,3vw,36px) 28px; background:#FDF6F5">
+              <p style="margin:0; font-size:16px; line-height:1.8">سنتواصل معك قريبًا عبر <strong>{{ sentContact }}</strong> لنتفق على موعد جلسة التعارف. احتفظ برقم الطلب إن أردت مراسلتنا بخصوصه.</p>
+              <div style="display:flex; flex-wrap:wrap; gap:10px">
+                <a href="#/services" style="display:inline-flex; padding:14px 24px; border-radius:999px; background:#D91D26; color:#fff; font-weight:600; font-size:16px; text-decoration:none" style-hover="background:#A8121B; color:#fff">تصفّح الخدمات</a>
+                <button type="button" onClick="{{ reset }}" style="font-family:inherit; font-size:16px; font-weight:600; padding:12px 22px; border-radius:999px; border:2px solid #0B0707; background:#fff; color:#0B0707; cursor:pointer" style-hover="background:#0B0707; color:#fff">إرسال طلب آخر</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </div>

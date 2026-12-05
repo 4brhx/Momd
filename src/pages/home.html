@@ -1,0 +1,452 @@
+<!--@helmet كدش · UI/UX Design & Web Development-->
+<div data-kd-root dir="rtl" lang="ar" style="font-family:'Readex Pro',system-ui,sans-serif; color:#0B0707; background:#fff; overflow-x:clip">
+
+<!--@header-->
+
+<!--@menu-->
+
+<section id="top" data-hero data-screen-label="Hero" style="position:relative; background:#fff; padding-top:72px">
+  <div data-parallax="-0.12" style="position:relative; z-index:2; max-width:1280px; margin:0 auto; padding:clamp(48px,7vw,100px) clamp(20px,5vw,64px) 0; display:grid; gap:20px; justify-items:start">
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+      <a href="#services" aria-label="خدماتنا" data-fx="pop" data-at="900" style="position:absolute; top:clamp(40px,6vw,88px); left:clamp(20px,5vw,64px); width:clamp(150px,13vw,184px); aspect-ratio:1; display:block; text-decoration:none; transform-box:fill-box; transform-origin:center">
+        <svg data-badge viewBox="0 0 200 200" aria-hidden="true" style="position:absolute; inset:0; width:100%; height:100%; overflow:visible; transform-origin:50% 50%">
+          <defs><path id="kbp" d="M100,100 m-84,0 a84,84 0 1,1 168,0 a84,84 0 1,1 -168,0"></path></defs>
+          <text font-size="16" style="font-family:'Readex Pro',sans-serif; font-weight:600; fill:#0B0707; direction:ltr; letter-spacing:.06em"><textPath href="#kbp">UI DESIGN ◆ UX DESIGN ◆ WEB DEVELOPMENT ◆ </textPath></text>
+        </svg>
+        <img src="@@kadash-symbol@@" alt="" style="position:absolute; inset:22%; width:56%; height:auto; display:block; transition:transform .6s cubic-bezier(.2,.7,.1,1)" style-hover="transform:rotate(45deg) scale(1.08)">
+      </a>
+    </sc-if>
+    <div data-fx="up" style="display:flex; align-items:center; gap:12px; font-size:15px; font-weight:600; color:#A8121B">
+      <span style="width:9px; height:9px; background:#D91D26; transform:rotate(45deg); flex:none"></span>
+      <span>UI/UX Design · Web Development</span>
+    </div>
+    <h1 style="margin:0; font-weight:700; font-size:clamp(52px,8.2vw,128px); line-height:1.02">
+      <span style="display:block; overflow:hidden; padding:0.25em 0 0.45em; margin-top:-0.21em; margin-bottom:-0.35em"><span data-fx="line" data-at="60" style="display:block; color:#0B0707">من الفكرة</span></span>
+      <span style="display:block; overflow:hidden; padding:0.25em 0 0.45em; margin-top:-0.33em; margin-bottom:-0.31em"><span data-fx="line" data-at="190" style="display:block; color:#D91D26">إلى الشاشة</span></span>
+    </h1>
+    <div data-fx="up" data-at="380" style="display:flex; align-items:center; gap:.38em; font-size:clamp(22px,2.4vw,34px); font-weight:600; line-height:1.3">
+      <span>نصمّم ونبرمج</span>
+      <span style="position:relative; display:inline-block; height:1.3em; overflow:hidden; color:#D91D26">
+        <span data-slot style="display:flex; flex-direction:column">
+          <span style="display:block; height:1.3em">Website</span>
+          <span style="display:block; height:1.3em">Landing Page</span>
+          <span style="display:block; height:1.3em">E-commerce</span>
+          <span style="display:block; height:1.3em">Dashboard</span>
+          <span style="display:block; height:1.3em">Web App</span>
+          <span style="display:block; height:1.3em">QR Menu</span>
+          <span style="display:block; height:1.3em">Website</span>
+        </span>
+      </span>
+    </div>
+    <p data-fx="up" data-at="480" style="margin:0; max-width:36ch; font-size:clamp(17px,1.4vw,20px); line-height:1.75; text-wrap:pretty">نصمّم تجربة المستخدم وواجهاته (UI/UX)، ونبرمج المواقع والمتاجر الإلكترونية وأنظمة الإدارة، من الفكرة الأولى حتى الإطلاق.</p>
+    <div data-fx="up" data-at="580" style="display:flex; flex-wrap:wrap; gap:12px; margin-top:6px">
+      <a href="#services" data-magnet style="display:inline-flex; align-items:center; gap:10px; padding:17px 32px; border-radius:999px; background:#0B0707; color:#fff; font-weight:600; font-size:17px; text-decoration:none; transition:background .2s, transform .35s cubic-bezier(.2,.7,.1,1)" style-hover="background:#D91D26; color:#fff">استعرض خدماتنا <span aria-hidden="true">←</span></a>
+    </div>
+  </div>
+
+  <div style="position:relative; z-index:1; height:clamp(min(340px,88vw),38vw,560px); margin-top:max(calc(-0.48 * clamp(min(340px,88vw),38vw,560px)), min(0px, calc((860px - 100vw) * 10))); overflow:hidden; pointer-events:none">
+    <div style="position:absolute; left:0; right:0; bottom:0; height:26%; background:#D91D26"></div>
+    <svg viewBox="0 0 3200 640" aria-hidden="true" style="position:absolute; top:0; height:100%; width:auto; aspect-ratio:5 / 1; left:max(calc(30% - 2.5 * clamp(min(340px,88vw),38vw,560px)), min(calc(50% - 2.3 * clamp(min(340px,88vw),38vw,560px)), calc(50% - 2.3 * clamp(min(340px,88vw),38vw,560px) - (100vw - 860px) * 10))); display:block">
+      <defs>
+        <clipPath id="hin"><path d="M-60,420 C400,416 900,424 1212,400 C1260,384 1262,316 1276,252 C1300,160 1408,110 1602,108 C1796,110 1900,164 1924,252 C1940,318 1936,386 1988,402 C2300,424 2800,414 3260,420 L3260,700 L-60,700 Z"></path></clipPath>
+        <clipPath id="hout"><path d="M-300,-300H3500V1100H-300Z M-60,420 C400,416 900,424 1212,400 C1260,384 1262,316 1276,252 C1300,160 1408,110 1602,108 C1796,110 1900,164 1924,252 C1940,318 1936,386 1988,402 C2300,424 2800,414 3260,420 L3260,700 L-60,700 Z" style="clip-rule:evenodd"></path></clipPath>
+        <filter id="hw" x="-3%" y="-12%" width="106%" height="124%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="2" seed="3" data-boil="3"></feTurbulence>
+          <feDisplacementMap in="SourceGraphic" scale="9" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+        </filter>
+      </defs>
+      <g style="filter:url(#hw)">
+        <path data-fx="inflate" data-at="200" d="M-60,420 C400,416 900,424 1212,400 C1260,384 1262,316 1276,252 C1300,160 1408,110 1602,108 C1796,110 1900,164 1924,252 C1940,318 1936,386 1988,402 C2300,424 2800,414 3260,420 L3260,700 L-60,700 Z" style="fill:#D91D26; transform-box:fill-box; transform-origin:50% 100%"></path>
+        <g data-fx="fade" data-at="1000" style="fill:#0B0707">
+          <sc-for list="{{ hero.dots }}" as="d" hint-placeholder-count="0"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}"></circle></sc-for>
+        </g>
+        <path data-fx="draw" data-at="1100" d="{{ hero.arc }}" style="fill:none; stroke:#0B0707; stroke-width:4; stroke-linecap:round; stroke-linejoin:round"></path>
+        <g style="color:#fff; clip-path:url(#hin)">
+          <rect data-fx="fade" data-at="900" x="1430" y="70" width="340" height="56" rx="16" style="fill:none; stroke:currentColor; stroke-width:9; stroke-dasharray:22 17; stroke-linecap:round"></rect>
+          <path data-fx="draw" data-at="950" data-dur="1300" d="M1410,680 L1410,200 Q1410,178 1432,178 L1768,178 Q1790,178 1790,200 L1790,680" style="fill:none; stroke:currentColor; stroke-width:12; stroke-linecap:round; stroke-linejoin:round"></path>
+          <rect data-fx="draw" data-at="1300" x="1444" y="214" width="132" height="118" rx="12" style="fill:none; stroke:currentColor; stroke-width:10"></rect>
+          <path data-fx="pop" data-at="1650" d="{{ heroStar }}" style="fill:currentColor; stroke:currentColor; stroke-width:3; stroke-linejoin:round; transform-box:fill-box; transform-origin:center"></path>
+          <path data-fx="draw" data-at="1450" d="M1620,238 H1756 M1664,270 H1756" style="fill:none; stroke:currentColor; stroke-width:10; stroke-linecap:round"></path>
+          <rect data-fx="draw" data-at="1600" x="1620" y="298" width="136" height="36" rx="18" style="fill:none; stroke:currentColor; stroke-width:9"></rect>
+          <path data-fx="draw" data-at="1750" d="M1444,384 H1756" style="fill:none; stroke:currentColor; stroke-width:10; stroke-linecap:round"></path>
+          <path data-fx="draw" data-at="2050" data-dur="700" d="M1262,124 C1288,160 1340,182 1396,190 M1380,175 L1396,190 L1376,200" style="fill:none; stroke:currentColor; stroke-width:5; stroke-linecap:round; stroke-linejoin:round"></path>
+        </g>
+        <g style="color:#0B0707; clip-path:url(#hout)">
+          <rect data-fx="fade" data-at="900" x="1430" y="70" width="340" height="56" rx="16" style="fill:none; stroke:currentColor; stroke-width:9; stroke-dasharray:22 17; stroke-linecap:round"></rect>
+          <path data-fx="draw" data-at="950" data-dur="1300" d="M1410,680 L1410,200 Q1410,178 1432,178 L1768,178 Q1790,178 1790,200 L1790,680" style="fill:none; stroke:currentColor; stroke-width:12; stroke-linecap:round; stroke-linejoin:round"></path>
+          <path data-fx="draw" data-at="2050" data-dur="700" d="M1262,124 C1288,160 1340,182 1396,190 M1380,175 L1396,190 L1376,200" style="fill:none; stroke:currentColor; stroke-width:5; stroke-linecap:round; stroke-linejoin:round"></path>
+        </g>
+      </g>
+      <text data-fx="fade" data-at="1950" x="1232" y="104" style="font-family:'Playpen Sans Arabic',cursive; font-weight:700; font-size:36px; fill:#0B0707; text-anchor:middle">هذا موقعك</text>
+    </svg>
+  </div>
+</section>
+
+<section id="services" data-screen-label="Services" style="position:relative; background:#D91D26; color:#fff; scroll-margin-top:72px">
+  <div style="max-width:1280px; margin:0 auto; padding:clamp(48px,6vw,80px) clamp(20px,5vw,64px) clamp(96px,11vw,160px)">
+    <div data-group style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:20px 48px; margin-bottom:clamp(40px,5vw,64px)">
+      <div style="display:grid; gap:10px">
+        <div data-fx="up" style="display:flex; align-items:center; gap:12px; font-size:15px; font-weight:600"><span>٠١</span><span style="width:22px; height:1.5px; background:currentColor; flex:none"></span><span>Services</span></div>
+        <h2 style="margin:-0.19em 0 -0.31em; overflow:hidden; padding:0.25em 0 0.45em; font-size:clamp(40px,5.4vw,80px); line-height:1.04; font-weight:700"><span data-fx="line" data-at="60" style="display:block">ماذا نقدّم</span></h2>
+      </div>
+      <p data-fx="up" data-at="200" style="margin:0; max-width:34ch; font-size:18px; line-height:1.7">نبني كل مشروع من الصفر، بما يناسب طبيعة عملك وحجمه.</p>
+    </div>
+
+    <div data-group style="border-top:2px solid #fff">
+      <a href="#/services/uiux" onMouseEnter="{{ svcEnter }}" style="display:flex; flex-wrap:wrap; align-items:center; gap:24px 40px; padding:clamp(28px,3.5vw,48px) 12px; color:#fff; text-decoration:none; transition:background .5s cubic-bezier(.2,.7,.1,1), padding .5s cubic-bezier(.2,.7,.1,1)" style-hover="background:#A8121B; padding-inline:clamp(16px,3vw,44px); color:#fff">
+        <div data-fx="up" style="flex:none; width:48px; font-size:16px; font-weight:600">٠١</div>
+        <div data-fx="up" data-at="80" style="flex:1 1 320px; display:grid; gap:10px">
+          <div style="font-size:clamp(30px,3.6vw,54px); line-height:1.1; font-weight:700">UI / UX Design</div>
+          <div style="font-size:16px; font-weight:600">تصميم واجهات المستخدم وتجربة المستخدم</div>
+        </div>
+        <p data-fx="up" data-at="160" style="flex:1 1 280px; margin:0; max-width:42ch; font-size:17px; line-height:1.75; text-wrap:pretty">ندرس رحلة العميل داخل موقعك، ونرسم Wireframes لكل صفحة، ثم نصمّم Prototype تفاعليًا تجرّبه وتعدّل عليه قبل البرمجة.</p>
+        <svg viewBox="0 0 100 100" aria-hidden="true" style="flex:none; width:clamp(72px,7vw,104px); height:auto; display:block; overflow:visible">
+          <defs><filter id="s0w" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="61" data-boil="61"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs>
+          <g style="filter:url(#s0w); fill:none; stroke:#fff; stroke-width:6; stroke-linecap:round; stroke-linejoin:round">
+            <rect data-fx="fade" data-at="200" x="10" y="14" width="66" height="54" style="stroke-width:3; stroke-dasharray:6 6"></rect>
+            <circle data-fx="draw" data-at="350" cx="29" cy="41" r="10" style="stroke-width:5"></circle>
+            <path data-fx="draw" data-at="500" d="M48,35 H66 M48,47 H60" style="stroke-width:5"></path>
+            <rect data-fx="pop" data-at="650" x="6" y="10" width="8" height="8" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></rect>
+            <rect data-fx="pop" data-at="700" x="72" y="10" width="8" height="8" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></rect>
+            <rect data-fx="pop" data-at="750" x="6" y="64" width="8" height="8" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></rect>
+            <rect data-fx="pop" data-at="800" x="72" y="64" width="8" height="8" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></rect>
+            <path data-fx="pop" data-at="950" d="M64,56 L64,90 L72,82 L78,95 L85,92 L79,79 L90,79 Z" style="fill:#0B0707; stroke:#fff; stroke-width:3; transform-box:fill-box; transform-origin:center"></path>
+          </g>
+        </svg>
+      </a>
+    </div>
+
+    <div data-group style="border-top:2px solid #fff">
+      <a href="#/services/web" onMouseEnter="{{ svcEnter }}" style="display:flex; flex-wrap:wrap; align-items:center; gap:24px 40px; padding:clamp(28px,3.5vw,48px) 12px; color:#fff; text-decoration:none; transition:background .5s cubic-bezier(.2,.7,.1,1), padding .5s cubic-bezier(.2,.7,.1,1)" style-hover="background:#A8121B; padding-inline:clamp(16px,3vw,44px); color:#fff">
+        <div data-fx="up" style="flex:none; width:48px; font-size:16px; font-weight:600">٠٢</div>
+        <div data-fx="up" data-at="80" style="flex:1 1 320px; display:grid; gap:10px">
+          <div style="font-size:clamp(30px,3.6vw,54px); line-height:1.1; font-weight:700">Website Development</div>
+          <div style="font-size:16px; font-weight:600">برمجة المواقع الإلكترونية · Front-end · Back-end</div>
+        </div>
+        <p data-fx="up" data-at="160" style="flex:1 1 280px; margin:0; max-width:42ch; font-size:17px; line-height:1.75; text-wrap:pretty">موقع يعرّف بعملك: من أنتم، وما الذي تقدّمونه، وكيف يصل إليكم العميل. سريع، متجاوب مع جميع الشاشات (Responsive)، ومهيّأ لمحركات البحث (SEO).</p>
+        <svg viewBox="0 0 100 100" aria-hidden="true" style="flex:none; width:clamp(72px,7vw,104px); height:auto; display:block; overflow:visible">
+          <defs><filter id="s1w" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="5" data-boil="5"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs>
+          <g style="filter:url(#s1w); fill:none; stroke:#fff; stroke-width:6; stroke-linecap:round; stroke-linejoin:round">
+            <rect data-fx="draw" data-at="200" x="8" y="18" width="84" height="64" rx="9"></rect>
+            <path data-fx="draw" data-at="450" d="M8,34 H92"></path>
+            <rect data-fx="draw" data-at="550" x="18" y="45" width="28" height="27" rx="4" style="stroke-width:5"></rect>
+            <path data-fx="pop" data-at="800" d="{{ iconStar }}" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></path>
+            <path data-fx="draw" data-at="650" d="M58,51 H82 M64,64 H82" style="stroke-width:5"></path>
+            <circle data-fx="pop" data-at="500" cx="83" cy="26" r="1.6" style="fill:#fff; stroke-width:2; transform-box:fill-box; transform-origin:center"></circle>
+            <circle data-fx="pop" data-at="560" cx="75" cy="26" r="1.6" style="fill:#fff; stroke-width:2; transform-box:fill-box; transform-origin:center"></circle>
+          </g>
+        </svg>
+      </a>
+    </div>
+
+    <div data-group style="border-top:2px solid #fff">
+      <a href="#/services/systems" onMouseEnter="{{ svcEnter }}" style="display:flex; flex-wrap:wrap; align-items:center; gap:24px 40px; padding:clamp(28px,3.5vw,48px) 12px; color:#fff; text-decoration:none; transition:background .5s cubic-bezier(.2,.7,.1,1), padding .5s cubic-bezier(.2,.7,.1,1)" style-hover="background:#A8121B; padding-inline:clamp(16px,3vw,44px); color:#fff">
+        <div data-fx="up" style="flex:none; width:48px; font-size:16px; font-weight:600">٠٣</div>
+        <div data-fx="up" data-at="80" style="flex:1 1 320px; display:grid; gap:10px">
+          <div style="font-size:clamp(30px,3.6vw,54px); line-height:1.1; font-weight:700">Dashboard &amp; Systems</div>
+          <div style="font-size:16px; font-weight:600">لوحات التحكم · قواعد البيانات · التقارير</div>
+        </div>
+        <p data-fx="up" data-at="160" style="flex:1 1 280px; margin:0; max-width:42ch; font-size:17px; line-height:1.75; text-wrap:pretty">نظام ينظّم عملك من الداخل: الطلبات والعملاء والمخزون والحسابات في لوحة تحكم واحدة (Dashboard)، مع تقارير واضحة.</p>
+        <svg viewBox="0 0 100 100" aria-hidden="true" style="flex:none; width:clamp(72px,7vw,104px); height:auto; display:block; overflow:visible">
+          <defs><filter id="s2w" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="9" data-boil="9"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs>
+          <g style="filter:url(#s2w); fill:none; stroke:#fff; stroke-width:6; stroke-linecap:round; stroke-linejoin:round">
+            <path data-fx="draw" data-at="200" data-dur="900" d="M20,88 V64 M40,88 V52 M60,88 V40 M80,88 V34"></path>
+            <circle data-fx="pop" data-at="650" cx="20" cy="54" r="3.4" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></circle>
+            <circle data-fx="pop" data-at="730" cx="40" cy="42" r="3.4" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></circle>
+            <circle data-fx="pop" data-at="810" cx="60" cy="30" r="3.4" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></circle>
+            <path data-fx="pop" data-at="900" d="{{ barStar }}" style="fill:#fff; stroke-width:1; transform-box:fill-box; transform-origin:center"></path>
+          </g>
+        </svg>
+      </a>
+    </div>
+
+    <div data-group style="border-top:2px solid #fff; border-bottom:2px solid #fff">
+      <a href="#/services/shop" onMouseEnter="{{ svcEnter }}" style="display:flex; flex-wrap:wrap; align-items:center; gap:24px 40px; padding:clamp(28px,3.5vw,48px) 12px; color:#fff; text-decoration:none; transition:background .5s cubic-bezier(.2,.7,.1,1), padding .5s cubic-bezier(.2,.7,.1,1)" style-hover="background:#A8121B; padding-inline:clamp(16px,3vw,44px); color:#fff">
+        <div data-fx="up" style="flex:none; width:48px; font-size:16px; font-weight:600">٠٤</div>
+        <div data-fx="up" data-at="80" style="flex:1 1 320px; display:grid; gap:10px">
+          <div style="font-size:clamp(30px,3.6vw,54px); line-height:1.1; font-weight:700">E-commerce</div>
+          <div style="font-size:16px; font-weight:600">المتاجر الإلكترونية · QR Menu للمطاعم</div>
+        </div>
+        <p data-fx="up" data-at="160" style="flex:1 1 280px; margin:0; max-width:42ch; font-size:17px; line-height:1.75; text-wrap:pretty">متجر تعرض فيه منتجاتك وتستقبل الطلبات عبر الإنترنت، أو قائمة طعام رقمية لمطعمك تُفتح برمز QR.</p>
+        <svg viewBox="0 0 100 100" aria-hidden="true" style="flex:none; width:clamp(72px,7vw,104px); height:auto; display:block; overflow:visible">
+          <defs><filter id="s3w" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="13" data-boil="13"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs>
+          <g style="filter:url(#s3w); fill:none; stroke:#fff; stroke-width:6; stroke-linecap:round; stroke-linejoin:round">
+            <path data-fx="draw" data-at="200" d="M20,38 H80 L75,88 H25 Z"></path>
+            <path data-fx="draw" data-at="550" d="M37,38 V30 C37,21 43,14 50,14 C57,14 63,21 63,30 V38"></path>
+            <path data-fx="pop" data-at="850" d="M50,53 L58,63 L50,73 L42,63 Z" style="fill:#fff; stroke-width:2; transform-box:fill-box; transform-origin:center"></path>
+          </g>
+        </svg>
+      </a>
+    </div>
+    <div data-group style="display:flex; justify-content:flex-start; margin-top:clamp(40px,5vw,56px)"><div data-fx="up"><a href="#/services" data-magnet style="display:inline-flex; align-items:center; gap:10px; padding:15px 28px; border-radius:999px; border:2px solid #fff; color:#fff; font-weight:600; font-size:16px; text-decoration:none; transition:background .2s, color .2s, transform .35s cubic-bezier(.2,.7,.1,1)" style-hover="background:#fff; color:#0B0707">تفاصيل كل خدمة <span aria-hidden="true">←</span></a></div></div>
+  </div>
+</section>
+
+<section id="why" data-screen-label="Why a website" style="background:#fff; scroll-margin-top:72px">
+  <div style="max-width:1280px; margin:0 auto; padding:clamp(96px,11vw,160px) clamp(20px,5vw,64px)">
+    <div data-group style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:20px 48px; margin-bottom:clamp(40px,5vw,64px)">
+      <div style="display:grid; gap:10px">
+        <div data-fx="up" style="display:flex; align-items:center; gap:12px; font-size:15px; font-weight:600; color:#D91D26"><span>٠٢</span><span style="width:22px; height:1.5px; background:currentColor; flex:none"></span><span>Why a Website</span></div>
+        <h2 style="margin:-0.19em 0 -0.31em; overflow:hidden; padding:0.25em 0 0.45em; font-size:clamp(40px,5.4vw,80px); line-height:1.04; font-weight:700"><span data-fx="line" data-at="60" style="display:block">لماذا موقع إلكتروني؟</span></h2>
+      </div>
+      <p data-fx="up" data-at="200" style="margin:0; max-width:34ch; font-size:18px; line-height:1.7">ثلاثة أمور يقدّمها الموقع لعملك كل يوم.</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:20px">
+      <article data-group data-tilt style="background:#fff; border:1px solid #F5D3CF; display:flex; flex-direction:column; overflow:hidden; transition:transform .6s cubic-bezier(.2,.7,.1,1), border-color .3s; will-change:transform" style-hover="border-color:#D91D26">
+        <div data-fx="up" style="padding:30px 30px 0">
+          <div style="font-size:clamp(30px,2.8vw,40px); line-height:1.1; font-weight:700">عملاء جدد</div>
+          <div style="font-size:clamp(30px,2.8vw,40px); line-height:1.15; font-weight:700; color:#D91D26">من Google</div>
+          <p style="margin:14px 0 0; font-size:15px; line-height:1.7">موقع مهيّأ لمحركات البحث (SEO) يظهر لكل من يبحث عن خدمتك في Google.</p>
+        </div>
+        <svg viewBox="0 0 400 340" aria-hidden="true" style="display:block; width:100%; height:auto; margin-top:auto">
+          <defs>
+            <clipPath id="t1in"><path d="M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,302 C370,314 330,296 276,306 C222,316 172,298 118,308 C72,316 34,300 -20,308 Z"></path></clipPath>
+            <clipPath id="t1out"><path d="M-300,-300H700V700H-300Z M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,302 C370,314 330,296 276,306 C222,316 172,298 118,308 C72,316 34,300 -20,308 Z" style="clip-rule:evenodd"></path></clipPath>
+            <filter id="t1w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="17" data-boil="17"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter>
+          </defs>
+          <g style="filter:url(#t1w)">
+            <path data-fx="inflate" data-at="150" d="M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,302 C370,314 330,296 276,306 C222,316 172,298 118,308 C72,316 34,300 -20,308 Z" style="fill:#D91D26; transform-box:fill-box; transform-origin:50% 100%"></path>
+            <g data-fx="fade" data-at="600" style="fill:#0B0707"><sc-for list="{{ t1.dots }}" as="d" hint-placeholder-count="0"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}"></circle></sc-for></g>
+            <path data-fx="draw" data-at="650" d="{{ t1.arc }}" style="fill:none; stroke:#0B0707; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round"></path>
+            <g style="color:#fff; clip-path:url(#t1in)">
+              <circle data-fx="draw" data-at="650" cx="150" cy="118" r="60" style="fill:none; stroke:currentColor; stroke-width:11"></circle>
+              <path data-fx="pop" data-at="1000" d="{{ lensStar }}" style="fill:currentColor; stroke:currentColor; stroke-width:2; stroke-linejoin:round; transform-box:fill-box; transform-origin:center"></path>
+              <path data-fx="draw" data-at="900" d="M194,162 L318,302" style="fill:none; stroke:currentColor; stroke-width:14; stroke-linecap:round"></path>
+            </g>
+            <g style="color:#0B0707; clip-path:url(#t1out)">
+              <circle data-fx="draw" data-at="650" cx="150" cy="118" r="60" style="fill:none; stroke:currentColor; stroke-width:11"></circle>
+              <path data-fx="draw" data-at="900" d="M194,162 L318,302" style="fill:none; stroke:currentColor; stroke-width:14; stroke-linecap:round"></path>
+              <path data-fx="draw" data-at="1200" data-dur="600" d="M58,46 C62,66 72,78 90,83 M83,74.5 L90,83 L79.6,86.7" style="fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round"></path>
+            </g>
+          </g>
+          <text data-fx="fade" data-at="1150" x="56" y="34" style="font-family:'Playpen Sans Arabic',cursive; font-weight:700; font-size:19px; fill:#0B0707; text-anchor:middle">وجدك!</text>
+        </svg>
+      </article>
+
+      <article data-group data-tilt style="background:#fff; border:1px solid #F5D3CF; display:flex; flex-direction:column; overflow:hidden; transition:transform .6s cubic-bezier(.2,.7,.1,1), border-color .3s; will-change:transform" style-hover="border-color:#D91D26">
+        <div data-fx="up" style="padding:30px 30px 0">
+          <div style="font-size:clamp(30px,2.8vw,40px); line-height:1.1; font-weight:700">العميل</div>
+          <div style="font-size:clamp(30px,2.8vw,40px); line-height:1.15; font-weight:700; color:#D91D26">يثق بك</div>
+          <p style="margin:14px 0 0; font-size:15px; line-height:1.7">واجهة (UI) متقنة وتجربة استخدام (UX) سلسة تجعل العميل يراك محترفًا ويطمئن إلى التعامل معك.</p>
+        </div>
+        <svg viewBox="0 0 400 340" aria-hidden="true" style="display:block; width:100%; height:auto; margin-top:auto">
+          <defs>
+            <clipPath id="t2in"><path d="M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,304 C372,296 326,314 272,304 C220,296 168,314 116,304 C70,296 30,312 -20,302 Z"></path></clipPath>
+            <clipPath id="t2out"><path d="M-300,-300H700V700H-300Z M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,304 C372,296 326,314 272,304 C220,296 168,314 116,304 C70,296 30,312 -20,302 Z" style="clip-rule:evenodd"></path></clipPath>
+            <filter id="t2w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="29" data-boil="29"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter>
+          </defs>
+          <g style="filter:url(#t2w)">
+            <path data-fx="inflate" data-at="150" d="M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,304 C372,296 326,314 272,304 C220,296 168,314 116,304 C70,296 30,312 -20,302 Z" style="fill:#D91D26; transform-box:fill-box; transform-origin:50% 100%"></path>
+            <g data-fx="fade" data-at="600" style="fill:#0B0707"><sc-for list="{{ t2.dots }}" as="d" hint-placeholder-count="0"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}"></circle></sc-for></g>
+            <path data-fx="draw" data-at="650" d="{{ t2.arc }}" style="fill:none; stroke:#0B0707; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round"></path>
+            <g style="color:#fff; clip-path:url(#t2in)">
+              <path data-fx="draw" data-at="650" data-dur="1200" d="{{ badgeStar }}" style="fill:none; stroke:currentColor; stroke-width:11; stroke-linejoin:round"></path>
+              <path data-fx="draw" data-at="1150" data-dur="600" d="M160,152 L190,182 L242,124" style="fill:none; stroke:currentColor; stroke-width:13; stroke-linecap:round; stroke-linejoin:round"></path>
+            </g>
+            <g style="color:#0B0707; clip-path:url(#t2out)">
+              <path data-fx="draw" data-at="650" data-dur="1200" d="{{ badgeStar }}" style="fill:none; stroke:currentColor; stroke-width:11; stroke-linejoin:round"></path>
+              <path data-fx="draw" data-at="1300" data-dur="600" d="M62,44 C66,62 90,70 118,72 M109.5,65 L118,72 L108.6,77.7" style="fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round"></path>
+            </g>
+          </g>
+          <text data-fx="fade" data-at="1250" x="70" y="32" style="font-family:'Playpen Sans Arabic',cursive; font-weight:700; font-size:19px; fill:#0B0707; text-anchor:middle">حضور احترافي</text>
+        </svg>
+      </article>
+
+      <article data-group data-tilt style="background:#fff; border:1px solid #F5D3CF; display:flex; flex-direction:column; overflow:hidden; transition:transform .6s cubic-bezier(.2,.7,.1,1), border-color .3s; will-change:transform" style-hover="border-color:#D91D26">
+        <div data-fx="up" style="padding:30px 30px 0">
+          <div style="font-size:clamp(30px,2.8vw,40px); line-height:1.1; font-weight:700">عملك</div>
+          <div style="font-size:clamp(30px,2.8vw,40px); line-height:1.15; font-weight:700; color:#D91D26">لا يتوقف</div>
+          <p style="margin:14px 0 0; font-size:15px; line-height:1.7">يعمل موقعك على مدار الساعة (24/7)، ويستقبل الطلبات حتى وأنت نائم.</p>
+        </div>
+        <svg viewBox="0 0 400 340" aria-hidden="true" style="display:block; width:100%; height:auto; margin-top:auto">
+          <defs>
+            <clipPath id="t3in"><path d="M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,300 C366,312 320,298 268,308 C214,318 164,300 112,310 C66,318 28,302 -20,306 Z"></path></clipPath>
+            <clipPath id="t3out"><path d="M-300,-300H700V700H-300Z M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,300 C366,312 320,298 268,308 C214,318 164,300 112,310 C66,318 28,302 -20,306 Z" style="clip-rule:evenodd"></path></clipPath>
+            <filter id="t3w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="37" data-boil="37"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter>
+          </defs>
+          <g style="filter:url(#t3w)">
+            <g data-fx="pop" data-at="900" style="transform-box:fill-box; transform-origin:center">
+              <circle cx="344" cy="50" r="21" style="fill:#0B0707"></circle>
+              <circle cx="354" cy="42" r="18" style="fill:#fff"></circle>
+            </g>
+            <circle data-fx="pop" data-at="1050" cx="300" cy="30" r="2.8" style="fill:#0B0707; transform-box:fill-box; transform-origin:center"></circle>
+            <circle data-fx="pop" data-at="1120" cx="376" cy="96" r="2.2" style="fill:#0B0707; transform-box:fill-box; transform-origin:center"></circle>
+            <circle data-fx="pop" data-at="1180" cx="314" cy="86" r="1.6" style="fill:#0B0707; transform-box:fill-box; transform-origin:center"></circle>
+            <path data-fx="inflate" data-at="150" d="M-20,222 C20,221 44,217 54,200 C64,178 58,136 86,104 C118,70 168,60 200,60 C232,60 282,70 314,104 C342,136 336,178 346,200 C356,217 380,221 420,222 L420,300 C366,312 320,298 268,308 C214,318 164,300 112,310 C66,318 28,302 -20,306 Z" style="fill:#D91D26; transform-box:fill-box; transform-origin:50% 100%"></path>
+            <g data-fx="fade" data-at="600" style="fill:#0B0707"><sc-for list="{{ t3.dots }}" as="d" hint-placeholder-count="0"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}"></circle></sc-for></g>
+            <path data-fx="draw" data-at="650" d="{{ t3.arc }}" style="fill:none; stroke:#0B0707; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round"></path>
+            <g style="color:#fff; clip-path:url(#t3in)">
+              <circle data-fx="draw" data-at="650" data-dur="1100" cx="208" cy="170" r="76" style="fill:none; stroke:currentColor; stroke-width:11"></circle>
+              <g data-fx="fade" data-at="1000" style="fill:currentColor"><sc-for list="{{ clockDots }}" as="c" hint-placeholder-count="0"><circle cx="{{ c.x }}" cy="{{ c.y }}" r="4.5"></circle></sc-for></g>
+              <path data-fx="draw" data-at="1150" d="M208,170 L180,132 M208,170 L238,188" style="fill:none; stroke:currentColor; stroke-width:10; stroke-linecap:round"></path>
+              <circle data-fx="pop" data-at="1100" cx="208" cy="170" r="7" style="fill:currentColor; transform-box:fill-box; transform-origin:center"></circle>
+              <path data-fx="draw" data-at="1350" data-dur="600" d="M86,44 C92,70 110,90 140,106 M135,96.2 L140,106 L129.1,107.3" style="fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round"></path>
+            </g>
+            <g style="color:#0B0707; clip-path:url(#t3out)">
+              <path data-fx="draw" data-at="1350" data-dur="600" d="M86,44 C92,70 110,90 140,106 M135,96.2 L140,106 L129.1,107.3" style="fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round"></path>
+            </g>
+          </g>
+          <text data-fx="fade" data-at="1300" x="88" y="32" style="font-family:'Playpen Sans Arabic',cursive; font-weight:700; font-size:19px; fill:#0B0707; text-anchor:middle">حتى منتصف الليل</text>
+        </svg>
+      </article>
+    </div>
+
+    <div data-group style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:32px; font-size:16px">
+      <span data-fx="up">تابع أعمالنا على إنستغرام</span>
+      <a data-fx="up" data-at="80" href="{{ igLink }}" target="_blank" rel="noopener" dir="ltr" style="color:#A8121B; font-weight:600; text-decoration:none; border-bottom:1.5px solid currentColor; padding-bottom:2px" style-hover="color:#D91D26">@kaddash.iq</a>
+    </div>
+  </div>
+</section>
+
+<section id="sectors" data-screen-label="Sectors" style="position:relative; overflow:hidden; background:#D91D26; color:#fff; scroll-margin-top:72px">
+  <div style="max-width:1280px; margin:0 auto; padding:clamp(96px,11vw,160px) clamp(20px,5vw,64px) clamp(48px,6vw,72px)">
+    <div data-group style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:20px 48px">
+      <div style="display:grid; gap:10px">
+        <div data-fx="up" style="display:flex; align-items:center; gap:12px; font-size:15px; font-weight:600"><span>٠٣</span><span style="width:22px; height:1.5px; background:currentColor; flex:none"></span><span>Industries</span></div>
+        <h2 style="margin:-0.19em 0 -0.31em; overflow:hidden; padding:0.25em 0 0.45em; font-size:clamp(40px,5.4vw,80px); line-height:1.04; font-weight:700"><span data-fx="line" data-at="60" style="display:block">لجميع القطاعات</span></h2>
+      </div>
+      <p data-fx="up" data-at="200" style="margin:0; max-width:40ch; font-size:18px; line-height:1.7; text-wrap:pretty">لكل نشاط عملاء يبحثون عنه. نبني لك الموقع الذي يناسب نشاطك ويوصلك إليهم.<br><a href="#/solutions" style="display:inline-block; margin-top:14px; color:#fff; font-weight:600; text-decoration:none; border-bottom:1.5px solid currentColor; padding-bottom:2px" style-hover="color:#0B0707">ماذا نبني لنشاطك؟ ←</a></p>
+    </div>
+  </div>
+  <div data-group style="padding-bottom:clamp(96px,11vw,160px); display:grid; gap:clamp(4px,1vw,12px)">
+    <div data-fx="up" style="overflow:hidden">
+      <div data-marquee="1" style="display:flex; width:max-content; font-size:clamp(44px,7vw,112px); font-weight:700; line-height:1.3; white-space:nowrap; color:#fff">
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">مطاعم ومقاهٍ<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">عيادات وصيدليات<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">متاجر ودور أزياء<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">شركات ومكاتب<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">عقارات<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">مطاعم ومقاهٍ<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">عيادات وصيدليات<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">متاجر ودور أزياء<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">شركات ومكاتب<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">عقارات<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+      </div>
+    </div>
+    <div data-fx="up" data-at="120" style="overflow:hidden">
+      <div data-marquee="-1" style="display:flex; width:max-content; font-size:clamp(44px,7vw,112px); font-weight:700; line-height:1.3; white-space:nowrap; color:#0B0707">
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">مدارس ومعاهد<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">صالونات تجميل<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">فنادق<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">معارض سيارات<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">شركات سياحة<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">مدارس ومعاهد<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">صالونات تجميل<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">فنادق<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">معارض سيارات<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+        <span style="display:flex; align-items:center; gap:.4em; padding-inline-end:.4em">شركات سياحة<span style="width:.2em; height:.2em; background:#fff; transform:rotate(45deg); flex:none"></span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="explore" data-screen-label="Explore" style="background:#FDF6F5; scroll-margin-top:72px">
+  <div style="max-width:1280px; margin:0 auto; padding-inline:clamp(20px,5vw,64px); padding-block:clamp(88px,10vw,140px); display:grid; gap:clamp(40px,5vw,64px)">
+    <div data-group style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:20px 48px">
+      <div style="display:grid; gap:10px">
+        <div data-fx="up" style="display:flex; align-items:center; gap:12px; font-size:15px; font-weight:600; color:#D91D26"><span>جديد هنا؟</span><span style="width:22px; height:1.5px; background:currentColor; flex:none"></span><span>Start here</span></div>
+        <h2 style="margin:-0.19em 0 -0.31em; overflow:hidden; padding:0.25em 0 0.45em; font-size:clamp(40px,5.4vw,80px); line-height:1.04; font-weight:700"><span data-fx="line" data-at="60" style="display:block">اعرف كل شيء قبل أن تبدأ</span></h2>
+      </div>
+      <p data-fx="up" data-at="200" style="margin:0; max-width:40ch; font-size:18px; line-height:1.7; text-wrap:pretty">كل ما تحتاج معرفته عنّا وعن طريقة عملنا، مقسّم في صفحات قصيرة وواضحة.</p>
+    </div>
+    <div data-group style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:16px">
+      <a href="#/solutions" data-fx="up" data-at="0" style="display:grid; gap:12px; align-content:start; padding:28px 26px; border-radius:16px; background:#fff; border:1.5px solid #F5D3CF; color:#0B0707; text-decoration:none; transition:background .3s, border-color .3s, color .3s, transform .4s cubic-bezier(.2,.7,.1,1)" style-hover="background:#0B0707; border-color:#0B0707; color:#fff; transform:translateY(-4px)">
+        <span style="display:flex; justify-content:space-between; font-size:14px; font-weight:700"><span style="color:#D91D26">٠١</span><span style="direction:ltr; opacity:.65">Solutions</span></span>
+        <span style="font-size:clamp(22px,2vw,26px); font-weight:700">الحلول حسب نشاطك</span>
+        <span style="font-size:16px; line-height:1.65; opacity:.8">ماذا نبني للمطاعم والعيادات والمتاجر والشركات وغيرها.</span>
+        <span aria-hidden="true" style="font-size:20px; color:#D91D26; margin-top:4px">←</span>
+      </a>
+      <a href="#/process" data-fx="up" data-at="90" style="display:grid; gap:12px; align-content:start; padding:28px 26px; border-radius:16px; background:#fff; border:1.5px solid #F5D3CF; color:#0B0707; text-decoration:none; transition:background .3s, border-color .3s, color .3s, transform .4s cubic-bezier(.2,.7,.1,1)" style-hover="background:#0B0707; border-color:#0B0707; color:#fff; transform:translateY(-4px)">
+        <span style="display:flex; justify-content:space-between; font-size:14px; font-weight:700"><span style="color:#D91D26">٠٢</span><span style="direction:ltr; opacity:.65">Process & Pricing</span></span>
+        <span style="font-size:clamp(22px,2vw,26px); font-weight:700">المنهجية والأسعار</span>
+        <span style="font-size:16px; line-height:1.65; opacity:.8">مراحل العمل الأربع، وماذا تستلم في كل مرحلة، وكيف يتحدد السعر.</span>
+        <span aria-hidden="true" style="font-size:20px; color:#D91D26; margin-top:4px">←</span>
+      </a>
+      <a href="#/about" data-fx="up" data-at="180" style="display:grid; gap:12px; align-content:start; padding:28px 26px; border-radius:16px; background:#fff; border:1.5px solid #F5D3CF; color:#0B0707; text-decoration:none; transition:background .3s, border-color .3s, color .3s, transform .4s cubic-bezier(.2,.7,.1,1)" style-hover="background:#0B0707; border-color:#0B0707; color:#fff; transform:translateY(-4px)">
+        <span style="display:flex; justify-content:space-between; font-size:14px; font-weight:700"><span style="color:#D91D26">٠٣</span><span style="direction:ltr; opacity:.65">About</span></span>
+        <span style="font-size:clamp(22px,2vw,26px); font-weight:700">من نحن</span>
+        <span style="font-size:16px; line-height:1.65; opacity:.8">من هو كدش، وما الذي نلتزم به في كل مشروع.</span>
+        <span aria-hidden="true" style="font-size:20px; color:#D91D26; margin-top:4px">←</span>
+      </a>
+      <a href="#/faq" data-fx="up" data-at="270" style="display:grid; gap:12px; align-content:start; padding:28px 26px; border-radius:16px; background:#fff; border:1.5px solid #F5D3CF; color:#0B0707; text-decoration:none; transition:background .3s, border-color .3s, color .3s, transform .4s cubic-bezier(.2,.7,.1,1)" style-hover="background:#0B0707; border-color:#0B0707; color:#fff; transform:translateY(-4px)">
+        <span style="display:flex; justify-content:space-between; font-size:14px; font-weight:700"><span style="color:#D91D26">٠٤</span><span style="direction:ltr; opacity:.65">FAQ</span></span>
+        <span style="font-size:clamp(22px,2vw,26px); font-weight:700">الأسئلة الشائعة</span>
+        <span style="font-size:16px; line-height:1.65; opacity:.8">المدة، الدفع، التعديلات، النطاق والاستضافة، وما بعد الإطلاق.</span>
+        <span aria-hidden="true" style="font-size:20px; color:#D91D26; margin-top:4px">←</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="process" data-screen-label="Process" style="background:#fff; scroll-margin-top:72px">
+  <div style="max-width:1280px; margin:0 auto; padding:clamp(96px,11vw,160px) clamp(20px,5vw,64px)">
+    <div data-group style="display:grid; gap:10px; margin-bottom:clamp(56px,7vw,96px)">
+      <div data-fx="up" style="display:flex; align-items:center; gap:12px; font-size:15px; font-weight:600; color:#D91D26"><span>٠٤</span><span style="width:22px; height:1.5px; background:currentColor; flex:none"></span><span>Process</span></div>
+      <h2 style="margin:-0.19em 0 -0.31em; overflow:hidden; padding:0.25em 0 0.45em; font-size:clamp(40px,5.4vw,80px); line-height:1.04; font-weight:700"><span data-fx="line" data-at="60" style="display:block">منهجية العمل</span></h2>
+    </div>
+    <div data-progress style="position:relative; padding-top:44px">
+      <div style="position:absolute; top:0; right:0; left:0; height:2px; background:#F5D3CF"></div>
+      <div data-progress-fill style="position:absolute; top:0; right:0; left:0; height:2px; background:#D91D26; transform:scaleX(0); transform-origin:100% 50%"></div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:48px 36px">
+        <div data-group style="position:relative; display:grid; gap:12px; align-content:start">
+          <span data-step-dot style="position:absolute; top:-52px; right:0; width:14px; height:14px; transform:rotate(45deg); background:#fff; border:2px solid #0B0707; transition:background .3s, border-color .3s"></span>
+          <div data-fx="up" style="font-size:clamp(52px,5vw,76px); line-height:1; font-weight:700; color:#D91D26">٠١</div>
+          <h3 data-fx="up" data-at="80" style="margin:12px 0 0; font-size:24px; line-height:1.3; font-weight:600"><span style="display:block; font-weight:700">Discovery</span><span style="display:block; margin-top:6px; font-size:16px; line-height:1.4; color:#A8121B">جلسة التعارف</span></h3>
+          <p data-fx="up" data-at="160" style="margin:0; font-size:17px; line-height:1.75; text-wrap:pretty">نلتقي في الموعد الذي تختاره، نتعرّف على عملك وأهدافك وجمهورك، ونحدد معًا نطاق المشروع وسعره.</p>
+        </div>
+        <div data-group style="position:relative; display:grid; gap:12px; align-content:start">
+          <span data-step-dot style="position:absolute; top:-52px; right:0; width:14px; height:14px; transform:rotate(45deg); background:#fff; border:2px solid #0B0707; transition:background .3s, border-color .3s"></span>
+          <div data-fx="up" data-at="100" style="font-size:clamp(52px,5vw,76px); line-height:1; font-weight:700; color:#D91D26">٠٢</div>
+          <h3 data-fx="up" data-at="180" style="margin:12px 0 0; font-size:24px; line-height:1.3; font-weight:600"><span style="display:block; font-weight:700">UI / UX Design</span><span style="display:block; margin-top:6px; font-size:16px; line-height:1.4; color:#A8121B">التصميم</span></h3>
+          <p data-fx="up" data-at="260" style="margin:0; font-size:17px; line-height:1.75; text-wrap:pretty">نرسم Wireframes لكل صفحة، ثم نحوّلها إلى Prototype تفاعلي تراجعه وتعدّل عليه قبل البرمجة.</p>
+        </div>
+        <div data-group style="position:relative; display:grid; gap:12px; align-content:start">
+          <span data-step-dot style="position:absolute; top:-52px; right:0; width:14px; height:14px; transform:rotate(45deg); background:#fff; border:2px solid #0B0707; transition:background .3s, border-color .3s"></span>
+          <div data-fx="up" data-at="200" style="font-size:clamp(52px,5vw,76px); line-height:1; font-weight:700; color:#D91D26">٠٣</div>
+          <h3 data-fx="up" data-at="280" style="margin:12px 0 0; font-size:24px; line-height:1.3; font-weight:600"><span style="display:block; font-weight:700">Development</span><span style="display:block; margin-top:6px; font-size:16px; line-height:1.4; color:#A8121B">البرمجة</span></h3>
+          <p data-fx="up" data-at="360" style="margin:0; font-size:17px; line-height:1.75; text-wrap:pretty">نبرمج الواجهة الأمامية والخلفية (Front-end &amp; Back-end) لموقع سريع يعمل بكفاءة على الهاتف والحاسوب.</p>
+        </div>
+        <div data-group style="position:relative; display:grid; gap:12px; align-content:start">
+          <span data-step-dot style="position:absolute; top:-52px; right:0; width:14px; height:14px; transform:rotate(45deg); background:#fff; border:2px solid #0B0707; transition:background .3s, border-color .3s"></span>
+          <div data-fx="up" data-at="300" style="font-size:clamp(52px,5vw,76px); line-height:1; font-weight:700; color:#D91D26">٠٤</div>
+          <h3 data-fx="up" data-at="380" style="margin:12px 0 0; font-size:24px; line-height:1.3; font-weight:600"><span style="display:block; font-weight:700">Launch &amp; Support</span><span style="display:block; margin-top:6px; font-size:16px; line-height:1.4; color:#A8121B">الإطلاق والمتابعة</span></h3>
+          <p data-fx="up" data-at="460" style="margin:0; font-size:17px; line-height:1.75; text-wrap:pretty">ننشر الموقع على الإنترنت، ونبقى معك بعد التسليم للتحديثات والدعم الفني.</p>
+        </div>
+      </div>
+    </div>
+    <div data-group style="display:flex; margin-top:clamp(48px,6vw,72px)"><div data-fx="up"><a href="#/process" data-magnet style="display:inline-flex; align-items:center; gap:10px; padding:15px 28px; border-radius:999px; border:2px solid #0B0707; color:#0B0707; font-weight:600; font-size:16px; text-decoration:none; transition:background .2s, color .2s, transform .35s cubic-bezier(.2,.7,.1,1)" style-hover="background:#0B0707; color:#fff">المنهجية الكاملة <span aria-hidden="true">←</span></a></div></div>
+  </div>
+</section>
+
+<section id="pricing" data-screen-label="Pricing" style="background:#0B0707; color:#fff; scroll-margin-top:72px">
+  <div style="max-width:1280px; margin:0 auto; padding:clamp(96px,11vw,160px) clamp(20px,5vw,64px); display:grid; gap:clamp(40px,5vw,64px)">
+    <div data-group style="display:flex; align-items:center; gap:14px; font-size:15px; font-weight:600; color:#F5D3CF">
+      <span data-fx="up">٠٥</span>
+      <span data-fx="up" data-at="60" style="width:9px; height:9px; background:#D91D26; transform:rotate(45deg); flex:none"></span>
+      <span data-fx="up" data-at="120">Pricing · كيف نحدد السعر</span>
+    </div>
+    <p data-reveal style="margin:0; max-width:22ch; font-size:clamp(34px,4.8vw,72px); line-height:1.35; font-weight:700; text-wrap:pretty"><span data-w style="transition:opacity .25s linear">لا</span> <span data-w style="transition:opacity .25s linear">نملك</span> <span data-w style="transition:opacity .25s linear">باقات</span> <span data-w style="transition:opacity .25s linear">جاهزة</span> <span data-w style="transition:opacity .25s linear">ولا</span> <span data-w style="transition:opacity .25s linear">أسعارًا</span> <span data-w style="transition:opacity .25s linear">ثابتة.</span> <span data-w style="transition:opacity .25s linear">لكل</span> <span data-w style="transition:opacity .25s linear">مشروع</span> <span data-w style="transition:opacity .25s linear">احتياجاته،</span> <span data-w style="transition:opacity .25s linear">لذلك</span> <span data-w style="transition:opacity .25s linear">نبدأ</span> <span data-w style="transition:opacity .25s linear; color:#E8333C">بموعد</span> <span data-w style="transition:opacity .25s linear">نستمع</span> <span data-w style="transition:opacity .25s linear">فيه</span> <span data-w style="transition:opacity .25s linear">إليك،</span> <span data-w style="transition:opacity .25s linear">ثم</span> <span data-w style="transition:opacity .25s linear">نقدّم</span> <span data-w style="transition:opacity .25s linear">لك</span> <span data-w style="transition:opacity .25s linear; color:#E8333C">خطة</span> <span data-w style="transition:opacity .25s linear; color:#E8333C">واضحة</span> <span data-w style="transition:opacity .25s linear; color:#E8333C">وسعرًا</span> <span data-w style="transition:opacity .25s linear">يناسب</span> <span data-w style="transition:opacity .25s linear">ما</span> <span data-w style="transition:opacity .25s linear">تحتاجه</span> <span data-w style="transition:opacity .25s linear">فعلًا.</span></p>
+    <div data-group style="display:flex; flex-wrap:wrap; align-items:center; gap:16px 28px">
+      <a data-fx="up" href="#book" data-magnet style="display:inline-flex; align-items:center; gap:10px; padding:17px 32px; border-radius:999px; background:#D91D26; color:#fff; font-weight:600; font-size:17px; text-decoration:none; transition:background .2s, color .2s, transform .35s cubic-bezier(.2,.7,.1,1)" style-hover="background:#fff; color:#0B0707">اطلب موعدًا <span aria-hidden="true">←</span></a>
+      <a data-fx="up" data-at="80" href="#/process/pricing" style="color:#F5D3CF; font-size:16px; font-weight:600; text-underline-offset:6px" style-hover="color:#fff">ما الذي يحدد السعر؟</a>
+    </div>
+  </div>
+</section>
+
+<section id="book" data-screen-label="Booking" style="position:relative; background:#D91D26; color:#fff; scroll-margin-top:72px">
+<!--@include request-section-->
+</section>
+
+<!--@footer-->
+
+<!--@chrome-->
+
+<div data-intro aria-hidden="true" style="position:fixed; inset:0; z-index:400; background:#fff; display:none; align-items:center; justify-content:center">
+  <div data-intro-bubble style="position:relative; width:min(68vw,520px); aspect-ratio:400 / 240">
+    <svg viewBox="0 0 400 240" style="position:absolute; inset:0; width:100%; height:100%; overflow:visible"><path d="M40,120 C34,70 90,30 170,24 C250,18 340,30 370,80 C392,118 380,170 340,196 C290,226 200,230 130,220 C70,212 46,170 40,120 Z" style="fill:#D91D26"></path></svg>
+    <img data-intro-word src="@@kadash-wordmark-white@@" alt="" style="position:absolute; left:12%; top:50%; width:76%; height:auto; transform:translateY(-50%); display:block">
+  </div>
+</div>
+
+</div>

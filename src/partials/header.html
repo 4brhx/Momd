@@ -1,0 +1,22 @@
+<header data-header style="position:fixed; top:0; left:0; right:0; z-index:50; background:#fff; border-bottom:1px solid transparent; transition:transform .5s cubic-bezier(.2,.7,.1,1), border-color .3s">
+  <div style="max-width:1280px; margin:0 auto; padding:12px clamp(20px,5vw,64px); display:flex; align-items:center; justify-content:space-between; gap:24px">
+    <a href="#/" style="display:flex; flex:none" aria-label="كدش · الصفحة الرئيسية"><img src="@@kadash-lockup@@" alt="كدش" style="height:48px; width:auto; display:block"></a>
+    <sc-if value="{{ navWide }}" hint-placeholder-val="{{ true }}">
+      <nav aria-label="التنقل الرئيسي" style="display:flex; align-items:center; gap:clamp(18px,2.1vw,32px); font-size:16px">
+        %%LINKS%%
+        %%CTA%%
+      </nav>
+    </sc-if>
+    <sc-if value="{{ navNarrow }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; align-items:center; gap:10px">
+        <sc-if value="{{ showCta }}" hint-placeholder-val="{{ false }}">
+          <a href="#/booking" style="display:inline-flex; align-items:center; padding:11px 20px; border-radius:999px; background:#D91D26; color:#fff; font-size:15px; font-weight:600; text-decoration:none; white-space:nowrap" style-hover="background:#0B0707; color:#fff">اطلب موعدًا</a>
+        </sc-if>
+        <button type="button" onClick="{{ toggleMenu }}" aria-label="فتح القائمة" aria-expanded="{{ menuOpen }}" style="width:46px; height:46px; border-radius:999px; border:2px solid #0B0707; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; padding:0">
+          <span style="width:18px; height:2px; background:#0B0707; border-radius:2px; display:block"></span>
+          <span style="width:18px; height:2px; background:#0B0707; border-radius:2px; display:block"></span>
+        </button>
+      </div>
+    </sc-if>
+  </div>
+</header>

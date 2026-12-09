@@ -1083,7 +1083,7 @@ def promo_frame(f, states):
         hb = next((b for j, b in hills if j == i), None)
         if hb is not None:
             sf, af = (ramp(t, *tm['marks']), ramp(t, tm['marks'][0] + 0.1, tm['marks'][1] + 0.1))
-            mr = np.random.default_rng(7 * cfg['seed'] + (f // 2) % 3)
+            mr = np.random.default_rng(7 * cfg['seed'])   # same dots each drawing; they move with the hill
             for deg, cnt, spread, dist in cfg['spray']:
                 dots = spray(mr, hb, math.radians(deg), cnt, spread, dist)
                 keep = np.random.default_rng(cfg['seed']).random(len(dots)) < sf

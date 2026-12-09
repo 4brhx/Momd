@@ -3,8 +3,8 @@
 """
 Build every asset of the كدش identity: logos, icons, social templates, print
 mock-ups, a brand board, the launch posts, the "why a website" posts and two
-reels about it (a silent one and a story with a calm score), the animated logo
-(with sound) and the brand guide (PDF).
+reels about it (a silent one and a story with a calm score), the "شكد السعر؟" reel,
+the animated logo (with sound) and the brand guide (PDF).
 
 usage:
   python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--work DIR] [--only a,b]
@@ -12,7 +12,7 @@ usage:
     REEL_CACHE   the reel's cache (card_XX.npz, poster_XX_V.png), see ../reel/make_reel.py --cache
     REEL_FRAMES  the reel's drawings (u_000.png ...) used in the profile preview
     --only       any of: logos, drawings, icons, templates, print, profile, board, launch, why, motion, promo,
-                 story, guide
+                 story, dm, guide
 Needs numpy, scipy, Pillow, node + playwright (raster.js) and ffmpeg.
 """
 import argparse
@@ -1378,18 +1378,14 @@ def story_frame(f, states):
                 css=css, bg=WHITE)
 
 
-def story_audio(path):
-    """A calm score in the sting's key: soft pad and felt-piano arpeggios on Bm9 - Gmaj9 - D/F# -
-    Asus4 - A - Dmaj9, gentle sound effects on the story's events, then the sting's own sound."""
+def audio_kit(seed):
+    """Shared synths for the reels' scores: make_audio's instruments plus a soft pad, felt-piano
+    keys, a sub, a soft pop, an airy swish and pencil noise (all drawing on one rng)."""
     sys.path.insert(0, os.path.join(HERE, '..', 'reel'))
     import make_audio as au
+    from types import SimpleNamespace
     SR = au.SR
-    R = story_real
-    total = STORY_LEN + 3.0
-    N = int((total + 3.0) * SR)
-    mus, mwet, fx, fwet = au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N)
-    rng = np.random.default_rng(31)
-    beat = 2.0 / 3.0
+    rng = np.random.default_rng(seed)
 
     def hz(m):
         return 440.0 * 2 ** ((m - 69) / 12.0)
@@ -1444,12 +1440,31 @@ def story_audio(path):
             out_[i:i + blk] = seg_[-len(out_[i:i + blk]):]
         return out_ * np.sin(np.pi * t) ** 1.6 / (np.abs(out_).max() + 1e-9)
 
-    def pencil(t0, t1, gain=0.028):
-        n = int((t1 - t0) * SR)
+    def pencil_noise(dur):
+        n = int(dur * SR)
         x = au.bandpass(rng.standard_normal(n), 1500, 5000, 2)
         s_ = np.linspace(0, 1, n)
-        env = np.sin(np.pi * s_) ** 0.6 * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 5.5 * s_ * (t1 - t0))))
-        fx.add(x * env / (np.abs(x).max() + 1e-9), t0, gain, -0.1)
+        env = np.sin(np.pi * s_) ** 0.6 * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 5.5 * s_ * dur)))
+        return x * env / (np.abs(x).max() + 1e-9)
+
+    return SimpleNamespace(au=au, SR=SR, rng=rng, hz=hz, tt=tt, pad=pad, key=key, sub=sub, bloop=bloop,
+                           swish=swish, pencil_noise=pencil_noise)
+
+
+def story_audio(path):
+    """A calm score in the sting's key: soft pad and felt-piano arpeggios on Bm9 - Gmaj9 - D/F# -
+    Asus4 - A - Dmaj9, gentle sound effects on the story's events, then the sting's own sound."""
+    kit = audio_kit(31)
+    au, SR, rng = kit.au, kit.SR, kit.rng
+    hz, tt, pad, key, sub, bloop, swish = kit.hz, kit.tt, kit.pad, kit.key, kit.sub, kit.bloop, kit.swish
+    R = story_real
+    total = STORY_LEN + 3.0
+    N = int((total + 3.0) * SR)
+    mus, mwet, fx, fwet = au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N)
+    beat = 2.0 / 3.0
+
+    def pencil(t0, t1, gain=0.028):
+        fx.add(kit.pencil_noise(t1 - t0), t0, gain, -0.1)
 
     def bell(m, t0, gain, pan=0.0, dur=2.2):
         b_ = au.bell(hz(m), dur)
@@ -1580,6 +1595,483 @@ def story_mux():
                     '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{STORY_LEN + 3.0:.3f}',
                     '-movflags', '+faststart', out('motion', 'kadash-why-website-story.mp4')], check=True)
 
+
+# ---------------------------------------------------------------------------
+# "شكد السعر؟" reel (9:16, with sound): a phone (the red blob) fills up with the same
+# customer questions, faster and faster, until it shakes and the questions spill out;
+# everything freezes; the website answers each question; the red floods the frame for
+# the offer ("tag a shop owner"), then the logo sting.
+DM_PHONE = (540, 1110, 250, 420, 3.6, 0.0)                 # the phone while the questions pile up
+DM_PHONE2 = (690, 1120, 235, 400, 3.6, 0.0)                # moved right for the answers
+DM_BH, DM_FS = 78.0, 36                                     # bubble height, its text size
+DM_FULL = (540, 960, 1500, 1500, 2.0, 0.0)
+DM_END_SHAPE = (545, 965, 0, 0, 2.0, 0.0)
+DM_QS = ['شكد السعر؟', 'وين مكانكم؟', 'عندكم توصيل؟', 'شكد السعر؟؟', 'متى تفتحون؟', 'عندكم صور؟',
+         'السعر لو سمحت', 'وين المحل بالضبط؟', 'توصلون للبصرة؟', 'شكد؟', 'مفتوحين هسه؟', 'السعر؟',
+         'اكو توصيل؟', 'وين صرتوا؟', 'شكد سعره؟', '؟؟', 'رد علينا', 'شكد؟؟', 'متى الدوام؟', 'السعر؟؟']
+DM_CHAT = 12                                   # the first 12 land in the chat, the rest spill out
+DM_FREEZE = 6.15                               # everything stops here
+DM_ROWS = [7.8, 8.6, 9.4, 10.2]                # the site answers: price, place, delivery, hours
+DM_KEYS = ['شكد السعر؟', 'وين مكانكم؟', 'عندكم توصيل؟', 'متى تفتحون؟']
+DM_ROW_Y = [930, 1070, 1210, 1350]
+DM_LABELS = ['الأسعار', 'موقعنا', 'التوصيل', 'أوقات الدوام']
+DM_FLOOD = (12.0, 12.8)
+DM_SHRINK = (16.6, 17.3)
+DM_END = 17.3                                  # then the logo sting
+DM_TEXT = [  # [(text, class, colour, in)], out, top
+    ([('كل يوم', 'h', BLACK, 0.1), ('نفس السؤال؟', 'h', RED, 0.3)], DM_FREEZE + 0.1, 300),
+    ([(f'الـ{NBSP}Website', 'h', BLACK, 6.75), ('يجاوب عنك', 'h', RED, 6.95)], 11.8, 300),
+    ([('احنا نسويلك', 'h', WHITE, 12.6), (f'الـ{NBSP}Website', 'h', WHITE, 12.85),
+      ('يرد على زبائنك ٢٤ ساعة.', 'b', WHITE, 13.35)], 16.25, 380),
+]
+_FONTS = {}
+
+
+def text_width(text, size, weight=600):
+    """Shaped advance of an Arabic line in Readex Pro (px)."""
+    from PIL import ImageFont
+    k = (size, weight)
+    if k not in _FONTS:
+        _FONTS[k] = ImageFont.truetype(os.path.join(A.fonts, f'ReadexPro-{weight}.ttf'), size,
+                                       layout_engine=ImageFont.Layout.RAQM)
+    return _FONTS[k].getlength(text, direction='rtl')
+
+
+def dm_times():
+    """When each question arrives: slow at first, then a flood."""
+    t, gap, out_ = 0.15, 0.85, []
+    while t < DM_FREEZE - 0.05:
+        out_.append(t)
+        t += gap
+        gap = max(0.085, gap * 0.8)
+    return out_
+
+
+def chat_bubble(x0, y0, x1, y1, side, rng):
+    """Closed outline of a chat bubble with its tail at the bottom right ('r') or left ('l')."""
+    r = min(26.0, (y1 - y0) / 2)
+    top = join(seg(P(x0 + r, y0), P(x1 - r, y0)), arc(P(x1 - r, y0 + r), r, r, -math.pi / 2, 0, 10))
+    if side == 'r':
+        pts = join(top, seg(P(x1, y0 + r), P(x1, y1 - 0.5 * r)), seg(P(x1, y1 - 0.5 * r), P(x1 + 14, y1 + 9)),
+                   seg(P(x1 + 14, y1 + 9), P(x1 - r - 2, y1)), seg(P(x1 - r - 2, y1), P(x0 + r, y1)),
+                   arc(P(x0 + r, y1 - r), r, r, math.pi / 2, math.pi, 10), seg(P(x0, y1 - r), P(x0, y0 + r)),
+                   arc(P(x0 + r, y0 + r), r, r, math.pi, 1.5 * math.pi, 10))
+    else:
+        pts = join(top, seg(P(x1, y0 + r), P(x1, y1 - r)), arc(P(x1 - r, y1 - r), r, r, 0, math.pi / 2, 10),
+                   seg(P(x1 - r, y1), P(x0 + r + 2, y1)), seg(P(x0 + r + 2, y1), P(x0 - 14, y1 + 9)),
+                   seg(P(x0 - 14, y1 + 9), P(x0, y1 - 0.5 * r)), seg(P(x0, y1 - 0.5 * r), P(x0, y0 + r)),
+                   arc(P(x0 + r, y0 + r), r, r, math.pi, 1.5 * math.pi, 10))
+    return wobble(pts, rng, 0.7, 80.0, closed=True, step=2.0)
+
+
+def dm_world(v):
+    """Everything drawn for boil state v."""
+    rng = np.random.default_rng(700 + v)
+    lay = np.random.default_rng(7)                # positions stay put across boil states
+    H = DM_BH
+    bubbles = []
+    for i, t0 in enumerate(dm_times()):
+        q = DM_QS[i % len(DM_QS)]
+        w = text_width(q, DM_FS) + 50
+        if i < DM_CHAT:                           # incoming, on the right of the chat
+            x1, side, rot, y0 = 762.0, 'r', 0.0, 0.0
+            x0 = x1 - w
+        else:                                     # spilled around the phone
+            side = 'l' if lay.random() < 0.5 else 'r'
+            cx = lay.choice([lay.uniform(36 + w / 2, 300), lay.uniform(780, 1044 - w / 2)]) \
+                if lay.random() < 0.8 else lay.uniform(380, 700)
+            cy = lay.uniform(680, 1650)
+            x0, x1, y0, rot = cx - w / 2, cx + w / 2, cy - H / 2, lay.uniform(-8, 8)
+        bubbles.append(dict(t=t0, q=q, side=side, rot=rot, x0=x0, x1=x1, y0=y0,
+                            shape=chat_bubble(0, 0, x1 - x0, H, side, rng)))
+
+    def hand(pts, closed=False):
+        return wobble(np.asarray(pts, float), rng, 0.9, 90.0, step=2.0, closed=closed)
+    keys = []
+    for k, (q, y) in enumerate(zip(DM_KEYS, DM_ROW_Y)):
+        w = text_width(q, DM_FS) + 50 + 52       # room for the check on the left
+        x0, y0 = 36.0, y - H / 2
+        lab_left = 822 - text_width(DM_LABELS[k], 34)
+        keys.append(dict(q=q, side='r', x0=x0, x1=x0 + w, y0=y0, shape=chat_bubble(0, 0, w, H, 'r', rng),
+                         check=hand([[x0 + 16, y + 2], [x0 + 30, y + 16], [x0 + 56, y - 16]]),
+                         arrow=pencil_arrow_parts(rng, (x0 + w + 26, y + 18), ((x0 + w + lab_left) / 2 + 20, y + 44),
+                                                  (lab_left - 16, y + 6))))
+    site = dict(head=[hand(seg(P(655, 762), P(725, 762))), hand(seg(P(505, 826), P(875, 826))),
+                      hand(seg(P(640, 1490), P(740, 1490)))],
+                head_f=[diamond(rng, 858 - 30 * k, 795, 8.0, 10.0) for k in range(3)], rows=[])
+    for k, y in enumerate(DM_ROW_Y):
+        ix, iy = 862.0, float(y)
+        if k == 0:     # price tag
+            icon = [hand(join(seg(P(ix + 26, iy - 18), P(ix - 8, iy - 18)), seg(P(ix - 8, iy - 18), P(ix - 26, iy)),
+                              seg(P(ix - 26, iy), P(ix - 8, iy + 18)), seg(P(ix - 8, iy + 18), P(ix + 26, iy + 18)),
+                              seg(P(ix + 26, iy + 18), P(ix + 26, iy - 18))))]
+            dots = [disc(ix - 6, iy, 5.0, 12)]
+        elif k == 1:   # map pin
+            icon = [hand(join(arc(P(ix, iy - 8), 19, 19, math.radians(150), math.radians(390), 30),
+                              seg(P(ix + 16.5, iy + 1.5), P(ix, iy + 28)), seg(P(ix, iy + 28), P(ix - 16.5, iy + 1.5))))]
+            dots = [disc(ix, iy - 8, 6.0, 12)]
+        elif k == 2:   # delivery van
+            icon = [hand(join(seg(P(ix - 28, iy + 12), P(ix - 28, iy - 16)), seg(P(ix - 28, iy - 16), P(ix + 6, iy - 16)),
+                              seg(P(ix + 6, iy - 16), P(ix + 6, iy + 12)))),
+                    hand(join(seg(P(ix + 6, iy - 6), P(ix + 20, iy - 6)), seg(P(ix + 20, iy - 6), P(ix + 28, iy + 4)),
+                              seg(P(ix + 28, iy + 4), P(ix + 28, iy + 12)))),
+                    hand(seg(P(ix - 30, iy + 12), P(ix + 30, iy + 12)))]
+            dots = [disc(ix - 16, iy + 16, 7.0, 14), disc(ix + 18, iy + 16, 7.0, 14)]
+        else:          # clock
+            icon = [hand(disc(ix, iy, 21, 40), True),
+                    hand(join(seg(P(ix, iy - 13), P(ix, iy)), seg(P(ix, iy), P(ix + 10, iy + 6))))]
+            dots = []
+        site['rows'].append(dict(y=y, icon=icon, dots=dots, line=hand(seg(P(818, y + 32), P(826 - text_width(DM_LABELS[k], 34), y + 32)))))
+    big = dict(shape=wobble(chat_bubble(300, 900, 780, 1150, 'r', rng), rng, 1.0, 120.0, closed=True, step=2.0),
+               check=hand(join(seg(P(452, 1028), P(518, 1090)), seg(P(518, 1090), P(632, 962)))),
+               line=hand(seg(P(330, 1262), P(750, 1258))))
+    return dict(bubbles=bubbles, keys=keys, site=site, big=big)
+
+
+def dm_blob(t, harm):
+    if t < 6.45:
+        s_ = ease_back(ramp(t, 0.0, 0.35), 1.2)
+        cx, cy, rx, ry, n, rot = DM_PHONE
+        return Blob(cx, cy, rx * s_, ry * s_, n, rot, harm) if s_ > 0.01 else None
+    if t < DM_FLOOD[0]:
+        a, b, p = DM_PHONE, DM_PHONE2, ease_io(ramp(t, 6.45, 7.0))
+    elif t < DM_SHRINK[0]:
+        a, b, p = DM_PHONE2, DM_FULL, ease_io(ramp(t, *DM_FLOOD))
+    else:
+        a, b, p = DM_FULL, DM_END_SHAPE, ease_io(ramp(t, *DM_SHRINK))
+    cx, cy, rx, ry, n, rot = np.array(a, float) + (np.array(b, float) - np.array(a, float)) * p
+    return Blob(cx, cy, rx, ry, n, rot, harm) if rx > 2 else None
+
+
+def dm_frame(f, states):
+    t = f / FPS
+    st = states[(f // 2) % 3]
+    W = st['world']
+    blob = dm_blob(t, st['harm'])
+    cx, cy = DM_PHONE[:2]
+    # the phone shakes harder as the questions pile up, and stops dead at the freeze
+    amp = 2.4 * ramp(t, 2.8, 5.9) if t < DM_FREEZE else 0.0
+    ang = amp * math.sin(2 * math.pi * 13 * t)
+    dx = 6 * amp / 2.4 * math.sin(2 * math.pi * 17 * t + 1.0)
+    shake = f'translate({dx:.2f} 0) rotate({ang:.3f} {cx} {cy})'
+    outline = None
+    if blob is not None:
+        pts = blob.outline(720)
+        c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        pts = np.stack([cx + c * (pts[:, 0] - cx) - s_ * (pts[:, 1] - cy) + dx,
+                        cy + s_ * (pts[:, 0] - cx) + c * (pts[:, 1] - cy)], 1)
+        outline = path_d(pts, True)
+    H = DM_BH
+
+    def bubble_svg(b, x0, y0, g, color, fill, rot=0.0, extra=''):
+        """A bubble (local shape at x0, y0), popped by g about its tail."""
+        ax = x0 + (b['x1'] - b['x0'] if b['side'] == 'r' else 0.0)
+        ay = y0 + H
+        tr = f'{extra} rotate({rot:.2f} {x0 + (b["x1"] - b["x0"]) / 2:.1f} {y0 + H / 2:.1f}) ' \
+             f'translate({ax:.1f} {ay:.1f}) scale({g:.3f}) translate({-ax:.1f} {-ay:.1f}) translate({x0:.1f} {y0:.1f})'
+        return (f'<g transform="{tr}"><path d="{path_d(b["shape"], True)}" fill="{fill}" stroke="{color}" stroke-width="5.5" '
+                f'stroke-linejoin="round"/><text x="{b["x1"] - b["x0"] - 25:.1f}" y="{H / 2 + 13:.1f}" fill="{color}" '
+                f'text-anchor="start" direction="rtl" font-family="Readex Pro" font-weight="600" font-size="{DM_FS}">'
+                f'{b["q"]}</text></g>')
+    arrived = [b for b in W['bubbles'] if t >= b['t']]
+    gone = ease_io(ramp(t, 6.45, 6.85))                      # the flood of questions clears after the freeze
+
+    def pop_in(t0, dur=0.2):
+        return ease_back(ramp(t, t0, t0 + dur), 1.8)
+    # the chat (inside the phone, white on red), scrolled so the newest sits at the bottom
+    chat = ''
+    chat_list = [b for b in arrived if W['bubbles'].index(b) < DM_CHAT]
+    for j, b in enumerate(chat_list):
+        later = [c for c in chat_list[j + 1:]]
+        dy = sum(ease_out(ramp(t, c['t'], c['t'] + 0.14)) * (H + 16) for c in later)
+        y0 = 1440 - H - dy
+        g = pop_in(b['t']) * (1 - gone)
+        if g > 0.01 and y0 > 700:
+            chat += bubble_svg(b, b['x0'], y0, g, WHITE, RED)
+    spill_in, spill_out = '', ''
+    for k, b in enumerate([b for b in arrived if W['bubbles'].index(b) >= DM_CHAT]):
+        g = pop_in(b['t']) * (1 - ease_io(ramp(t, 6.45 + 0.012 * k, 6.65 + 0.012 * k)))
+        if g > 0.01:
+            spill_out += bubble_svg(b, b['x0'], b['y0'], g, BLACK, WHITE, b['rot'])
+            spill_in += bubble_svg(b, b['x0'], b['y0'], g, WHITE, RED, b['rot'])
+    # the four questions the site answers, with their checks
+    keys_in, keys_out = '', ''
+    site_lines, site_fills, site_text = [], [], ''
+    if 6.8 < t < 12.4:
+        S = W['site']
+        out_p = ease_io(ramp(t, 11.85, 12.2))
+        for k, b in enumerate(W['keys']):
+            g = pop_in(6.95 + 0.15 * k, 0.25) * (1 - ease_io(ramp(t, 11.85 + 0.05 * k, 12.1 + 0.05 * k)))
+            if g > 0.01:
+                keys_out += bubble_svg(b, b['x0'], b['y0'], g, BLACK, WHITE)
+                keys_in += bubble_svg(b, b['x0'], b['y0'], g, WHITE, RED)
+            pa = ease_io(ramp(t, DM_ROWS[k] + 0.25, DM_ROWS[k] + 0.6))
+            arr = reveal_lines(b['arrow'][:1], min(pa, 1 - out_p))
+            if pa >= 1 and out_p < 1:
+                hg = ease_out(ramp(t, DM_ROWS[k] + 0.6, DM_ROWS[k] + 0.72)) * (1 - out_p)
+                arr += [h[:1] + (h - h[:1]) * hg for h in b['arrow'][1:]]
+            for q in arr:
+                keys_out += (f'<path d="{path_d(q)}" fill="none" stroke="{BLACK}" stroke-width="4.5" '
+                             f'stroke-linecap="round" stroke-linejoin="round"/>')
+                keys_in += (f'<path d="{path_d(q)}" fill="none" stroke="{WHITE}" stroke-width="4.5" '
+                            f'stroke-linecap="round" stroke-linejoin="round"/>')
+            ck = truncate(b['check'], polylen(b['check']) * ease_out(ramp(t, DM_ROWS[k] + 0.6, DM_ROWS[k] + 0.85)))
+            if ck is not None and len(ck) > 1 and g > 0.5:
+                keys_out += (f'<path d="{path_d(ck)}" fill="none" stroke="{BLACK}" stroke-width="10" '
+                             f'stroke-linecap="round" stroke-linejoin="round"/>')
+        site_lines += reveal_lines(S['head'], min(ease_io(ramp(t, 7.0, 7.6)), 1 - out_p))
+        site_fills += [pop(q, g) for k, q in enumerate(S['head_f'])
+                       if (g := ease_back(ramp(t, 7.5 + 0.08 * k, 7.8 + 0.08 * k)) * (1 - out_p)) > 0.02]
+        for k, row in enumerate(S['rows']):
+            p = min(ease_io(ramp(t, DM_ROWS[k], DM_ROWS[k] + 0.4)), 1 - out_p)
+            site_lines += reveal_lines(row['icon'], p) + reveal_lines([row['line']], min(ease_io(ramp(
+                t, DM_ROWS[k] + 0.2, DM_ROWS[k] + 0.55)), 1 - out_p))
+            site_fills += [pop(q, g) for q in row['dots'] if (g := ease_back(ramp(t, DM_ROWS[k] + 0.3, DM_ROWS[k] + 0.55))
+                                                               * (1 - out_p)) > 0.02]
+            o = ease_out(ramp(t, DM_ROWS[k] + 0.1, DM_ROWS[k] + 0.4)) * (1 - out_p)
+            if o > 0.01:
+                site_text += (f'<text x="822" y="{row["y"] + 12:.0f}" fill="{WHITE}" opacity="{o:.3f}" text-anchor="start" '
+                              f'direction="rtl" font-family="Readex Pro" font-weight="600" font-size="34">{DM_LABELS[k]}</text>')
+    # the offer: a big answered bubble on the flooded red
+    big = ''
+    if 12.7 < t < 16.7:
+        B = W['big']
+        out_p = ease_io(ramp(t, 16.25, 16.6))
+        sh = reveal_lines([B['shape']], min(ease_io(ramp(t, 12.9, 13.8)), 1 - out_p))
+        ck = reveal_lines([B['check']], min(ease_out(ramp(t, 13.7, 14.05)), 1 - out_p))
+        ln = reveal_lines([B['line']], min(ease_io(ramp(t, 14.6, 15.1)), 1 - out_p))
+        big = ''.join(f'<path d="{path_d(q)}" fill="none" stroke="{WHITE}" stroke-width="14" stroke-linecap="round" '
+                      f'stroke-linejoin="round"/>' for q in sh) + \
+            ''.join(f'<path d="{path_d(q)}" fill="none" stroke="{WHITE}" stroke-width="26" stroke-linecap="round" '
+                    f'stroke-linejoin="round"/>' for q in ck) + \
+            ''.join(f'<path d="{path_d(q)}" fill="none" stroke="{WHITE}" stroke-width="4" stroke-linecap="round"/>'
+                    for q in ln)
+    # buzz marks and the unread counter
+    over = ''
+    if 2.8 < t < DM_FREEZE and amp > 0.5:
+        for side in (0.0, math.pi):
+            for k, R in enumerate((302.0, 334.0)):
+                a0 = side - 0.17 + 0.02 * ((f // 2) % 2)
+                q = arc(P(cx, cy), R + 4 * ((f // 2) % 2), R + 4 * ((f // 2) % 2), a0, a0 + 0.34, 16)
+                q = np.stack([cx + (q[:, 0] - cx) * 0.86, q[:, 1]], 1)
+                over += (f'<path d="{path_d(q)}" fill="none" stroke="{BLACK}" stroke-width="5" stroke-linecap="round" '
+                         f'transform="{shake}"/>')
+    n_ = len(arrived)
+    if n_ and t < 6.9:
+        shown_n = n_ if n_ <= DM_CHAT else min(99, DM_CHAT + (n_ - DM_CHAT) * 4)
+        lab = '٩٩+' if shown_n >= 99 else ar(shown_n)
+        g = ease_back(ramp(t, arrived[-1]['t'], arrived[-1]['t'] + 0.15), 2.5) * (1 - ease_io(ramp(t, 6.5, 6.8)))
+        g = 0.85 + 0.15 * g if t < 6.5 else g
+        bx, by = 772.0, 760.0
+        over += (f'<g transform="{shake} translate({bx} {by}) scale({g:.3f})"><circle r="{40 if len(lab) < 3 else 48}" '
+                 f'fill="{BLACK}"/><text y="12" fill="{WHITE}" text-anchor="middle" font-family="Readex Pro" '
+                 f'font-weight="700" font-size="34">{lab}</text></g>')
+    inner = f'<rect width="{PW}" height="{PH}" fill="{WHITE}"/>'
+    if outline is not None:
+        site = (f'<g transform="{shake}">' + why_ink(WHITE, [], [], site_fills)
+                + ''.join(f'<path d="{path_d(q)}" fill="none" stroke="{WHITE}" stroke-width="8" stroke-linecap="round" '
+                          f'stroke-linejoin="round"/>' for q in site_lines) + site_text + '</g>')
+        inner += (f'<defs><clipPath id="in"><path d="{outline}"/></clipPath>'
+                  f'<clipPath id="out"><path d="M-10 -10H{PW + 10}V{PH + 10}H-10Z {outline}" clip-rule="evenodd"/></clipPath>'
+                  f'<clipPath id="chat"><rect x="290" y="790" width="500" height="676" transform="{shake}"/></clipPath>'
+                  f'</defs><path d="{outline}" fill="{RED}"/>'
+                  f'<g clip-path="url(#in)"><g clip-path="url(#chat)"><g transform="{shake}">{chat}</g></g>'
+                  f'{site}{spill_in}{keys_in}</g>'
+                  f'<g clip-path="url(#out)">{spill_out}{keys_out}</g>{big}{over}')
+        sf = ramp(t, 0.3, 0.8) * (1.0 - ramp(t, DM_FLOOD[0], DM_FLOOD[0] + 0.3))
+        if sf > 0:
+            mr = np.random.default_rng(91)
+            dots = spray(mr, blob, math.radians(205), 160, 0.28, 22) + spray(mr, blob, math.radians(25), 110, 0.22, 18)
+            keep = np.random.default_rng(92).random(len(dots)) < sf
+            inner += f'<g transform="{shake}">' + dots_svg([p for p, k in zip(dots, keep) if k], BLACK) + '</g>'
+    # the words
+    rows, top = '', 300
+    for lines_, out_t, top_ in DM_TEXT:
+        if t > out_t + 0.4 or t < lines_[0][3]:
+            continue
+        top = top_
+        o = 1.0 - ease_io(ramp(t, out_t, out_t + 0.3))
+        ry = -20 * ease_io(ramp(t, out_t, out_t + 0.3))
+        for txt, cls, col, a in lines_:
+            p = ease_out(ramp(t, a, a + 0.45))
+            rows += (f'<div class="{cls}" style="color:{col};opacity:{p * o:.3f};'
+                     f'transform:translateY({30 * (1 - p) + ry:.1f}px)">{txt}</div>')
+    note = ''
+    pn = ease_out(ramp(t, 13.9, 14.6)) * (1 - ease_io(ramp(t, 16.25, 16.55)))
+    if pn > 0:
+        note = (f'<div class="abs note" style="left:0;right:0;top:1180px;text-align:center;'
+                f'clip-path:inset(0 0 0 {100 * (1 - min(1, pn * 1.0)):.1f}%)">سوّي تاگ لصاحب محل يحتاجه</div>')
+    css = ('.blk{left:0;right:0;text-align:center;white-space:nowrap}'
+           ".h{font:700 104px/1.1 'Readex Pro';letter-spacing:-1px}"
+           ".b{font:400 46px/1.45 'Readex Pro'} .h+.b{margin-top:22px}"
+           f".note{{white-space:nowrap;padding:8px 0;font:700 48px/1.3 'Playpen Sans Arabic';color:{WHITE}}}")
+    return page(PW, PH, svg_layer(PW, PH, inner) + f'<div class="abs blk" style="top:{top}px">{rows}</div>' + note,
+                css=css, bg=WHITE)
+
+
+def dm_audio(path):
+    """A darbuka-and-oud groove (D Hijaz, 120 bpm) that tightens with the questions and stops like a tape
+    at the freeze; then the calm D major of the story reel while the site answers; the sting's sound."""
+    kit = audio_kit(47)
+    au, SR, rng = kit.au, kit.SR, kit.rng
+    hz, pad, key, sub, bloop, swish = kit.hz, kit.pad, kit.key, kit.sub, kit.bloop, kit.swish
+    total = DM_END + 3.0
+    N = int((total + 3.0) * SR)
+    groove, mus, mwet, fx, fwet = au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N)
+    # 1. the groove (0 - freeze): maqsum on the darbuka, oud riff, bass, a riser and the phone's buzz
+    e8 = 0.25
+    riff = ['D4', 'F#4', 'G4', 'A4', 'Bb4', 'A4', 'G4', 'F#4', 'G4', 'F#4', 'Eb4', 'D4', 'Eb4', 'F#4', 'D4', 'A3']
+    k, t = 0, 0.0
+    while t < DM_FREEZE + 0.5:
+        lift = 0.6 + 0.4 * ramp(t, 0.5, DM_FREEZE)
+        pos = k % 8
+        if pos in (0, 4):
+            groove.add(au.dum(0.35), t, 0.36 * lift)
+            groove.add(au.kick(0.4, 120, 45), t, 0.20 * lift)
+        if pos in (1, 3, 6):
+            groove.add(au.tek(0.1), t, 0.14 * lift, 0.3)
+        if pos in (2, 5, 7) and t > 2.0:
+            groove.add(au.tek(0.06, 1.3), t, 0.06 * lift, -0.3)
+        if t >= 1.0:
+            p_ = au.pluck(au.NOTE[riff[k % 16]], 0.6, 0.6, 0.993)
+            groove.add(p_, t, 0.13 * lift, -0.2)
+        if pos == 0:
+            groove.add(au.bass(au.NOTE['D2'], 0.9), t, 0.24 * lift)
+        k += 1
+        t += e8
+    groove.add(au.whoosh(DM_FREEZE - 3.4, 300, 6000, rise=True), 3.4, 0.16)
+    groove.add(au.sweep(DM_FREEZE - 3.4, 200, 900, 1.6), 3.4, 0.05)
+    bt = 2.8
+    while bt < DM_FREEZE:                                 # the phone vibrating on the table
+        n = int(0.32 * SR)
+        tt_ = np.arange(n) / SR
+        bz = np.sin(2 * np.pi * 150 * tt_) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 32 * tt_))) * np.sin(np.pi * tt_ / 0.32)
+        groove.add(au.lowpass(bz, 700), bt, 0.05 + 0.06 * ramp(bt, 2.8, 5.8))
+        bt += 0.5
+    # the tape stop: the groove slows to a halt in 0.45 s, then silence
+    i0, n_stop = int(DM_FREEZE * SR), int(0.45 * SR)
+    rate = (1 - np.linspace(0, 1, n_stop)) ** 1.5
+    pos = i0 + np.cumsum(rate)
+    gL = groove.L.copy()
+    gR = groove.R.copy()
+    for arr in (gL, gR):
+        src = arr.copy()
+        arr[i0:i0 + n_stop] = np.interp(pos, np.arange(len(src)), src) * np.linspace(1, 0, n_stop) ** 0.5
+        arr[i0 + n_stop:] = 0.0
+    # 2. the questions arriving: a soft two-note blip each, a little higher as they pile up
+    for k, t0 in enumerate(dm_times()):
+        g = 0.10 if k < DM_CHAT else 0.06
+        up = 1 + 0.004 * k
+        for j, (f0, d) in enumerate(((1175.0, 0.0), (1568.0, 0.055))):
+            n = int(0.12 * SR)
+            tt_ = np.arange(n) / SR
+            b_ = np.sin(2 * np.pi * f0 * up * tt_) * (1 - np.exp(-tt_ / 0.002)) * np.exp(-tt_ / 0.035)
+            fx.add(b_, t0 + d, g * (0.8 if j == 0 else 1.0), float(rng.uniform(-0.4, 0.4)))
+    for k in range(40):                                   # the spilled questions popping away
+        fx.add(bloop(900, 500, 0.12), 6.45 + 0.012 * k + 0.1, 0.035, float(rng.uniform(-0.6, 0.6)))
+    # 3. the calm part: D major, 90 bpm, from the answer to the sting
+    beat = 2.0 / 3.0
+    t2 = 6.6
+    chords = [(t2, t2 + 4 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76]),             # Dmaj9
+              (t2 + 4 * beat, t2 + 8 * beat, 47, [54, 57, 61, 62], [71, 78, 74, 73]),  # Bm9
+              (t2 + 8 * beat, t2 + 12 * beat, 43, [54, 57, 59, 62], [67, 74, 71, 69]),  # Gmaj9
+              (t2 + 12 * beat, DM_END, 45, [57, 61, 64], [69, 76, 73, 71]),            # A
+              (DM_END, total, 38, [54, 57, 61, 64], [74, 81, 78, 76])]                 # Dmaj9 under the sting
+    for c0, c1, bm, pm, arp in chords:
+        p_ = pad(pm, c1 - c0, 0.6)
+        mus.add(p_, c0, 0.15)
+        mwet.add(p_, c0, 0.10)
+        mus.add(sub(bm, c1 - c0), c0, 0.10)
+        k, bt = 0, c0
+        while bt < min(c1, DM_SHRINK[0]) - 0.01:
+            ky = key(arp[k % 4])
+            g = 0.11 if k % 4 == 0 else 0.075
+            mus.add(ky, bt, g, -0.25 + 0.5 * (k % 2))
+            mwet.add(ky, bt, g * 0.8)
+            k += 1
+            bt += beat
+
+    def bell(m, t0, gain, pan=0.0, dur=2.0):
+        b_ = au.bell(hz(m), dur)
+        fx.add(b_, t0, gain, pan)
+        fwet.add(b_, t0, gain * 1.1, pan)
+    for k in range(4):                                    # the questions come back, one per answer
+        fx.add(bloop(700, 360, 0.18), 6.95 + 0.15 * k, 0.06, -0.5)
+    fx.add(kit.pencil_noise(0.6), 7.0, 0.025)
+    for k, (t0, m) in enumerate(zip(DM_ROWS, (74, 76, 78, 81))):
+        fx.add(kit.pencil_noise(0.45), t0, 0.022)
+        bell(m, t0 + 0.15, 0.085, -0.2 + 0.13 * k)
+        fx.add(au.tek(0.06, 1.2), t0 + 0.6, 0.05, -0.5)
+    t0, t1 = DM_FLOOD
+    fx.add(au.whoosh(t1 - t0, 250, 2600, rise=True), t0, 0.11)
+    fx.add(au.kick(0.9, 90, 36), t1 - 0.06, 0.22)
+    fx.add(kit.pencil_noise(0.9), 12.9, 0.025)
+    fx.add(bloop(500, 220, 0.25), 13.72, 0.10)
+    bell(86, 13.8, 0.10)
+    bell(90, 13.95, 0.07)
+    fx.add(kit.pencil_noise(0.7), 13.9, 0.03)
+    t0, t1 = DM_SHRINK
+    fx.add(swish(t1 - t0 + 0.1, 2400, 300), t0, 0.08)
+    # mix: reverb on the calm part, master, then the sting
+    from scipy import signal
+    irL, irR = au.reverb_ir(2.4, 0.75)
+    n = int(total * SR)
+    L = gL[:n] + mus.L[:n] + 0.9 * signal.fftconvolve(mwet.L, irL)[:n] + fx.L[:n] + 0.9 * signal.fftconvolve(fwet.L, irL)[:n]
+    R = gR[:n] + mus.R[:n] + 0.9 * signal.fftconvolve(mwet.R, irR)[:n] + fx.R[:n] + 0.9 * signal.fftconvolve(fwet.R, irR)[:n]
+    t = np.arange(n) / SR
+    env = np.ones(n)                                      # the calm part steps back for the sting
+    calm = t >= 6.55
+    env[calm] = np.clip(1 - 0.45 * np.clip((t[calm] - DM_END + 0.2) / 0.4, 0, 1), 0, 1) * \
+        np.clip(1 - np.clip((t[calm] - total + 1.6) / 1.6, 0, 1), 0, 1)
+    x = np.stack([L * env, R * env], 1)
+    x = au.highpass(x.T, 30, 2).T
+    x = x / (np.abs(x).max() + 1e-9) * 0.74
+    sw = work('dm', 'sting.wav')
+    sting_audio(sw)
+    import wave
+    with wave.open(sw) as w:
+        st_ = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32767.0
+    i0 = int(DM_END * SR)
+    m = min(len(st_), n - i0)
+    x[i0:i0 + m] += 0.78 * st_[:m]
+    x = np.tanh(x * 1.2) / np.tanh(1.2) * 0.9
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((x * 32767).astype(np.int16).tobytes())
+
+
+def build_dm(frames=None):
+    """motion/kadash-price-question-reel.mp4: the "شكد السعر؟" reel, then the logo sting, with sound."""
+    states = []
+    for v in range(3):
+        harm = make_harm(np.random.default_rng(150), 0.04, 0.0022)
+        br = np.random.default_rng(160 + v)
+        harm = [(k, a * br.uniform(0.85, 1.15), p + br.normal(0, 0.1)) for k, a, p in harm]
+        states.append(dict(harm=harm, world=dm_world(v)))
+    jobs = []
+    for f in (frames if frames is not None else range(int(round(DM_END * FPS)))):
+        src = work('dm', f'd_{f:04d}.html')
+        write(src, dm_frame(f, states))
+        jobs.append(dict(src=src, out=work('dm', f'd_{f:04d}.png'), w=PW, h=PH, bg=True))
+    raster(jobs)
+    if frames is None:
+        dm_mux()
+
+
+def dm_mux():
+    wav = work('dm', 'dm.wav')
+    dm_audio(wav)
+    sting = out('motion', 'kadash-logo-sting-9x16.mp4')
+    if not os.path.exists(sting):
+        build_motion()
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', work('dm', 'd_%04d.png'),
+                    '-i', sting, '-i', wav, '-filter_complex',
+                    '[0:v]format=yuv420p,setsar=1[a];[1:v]fps=24,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1:a=0[v]',
+                    '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high',
+                    '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{DM_END + 3.0:.3f}',
+                    '-movflags', '+faststart', out('motion', 'kadash-price-question-reel.mp4')], check=True)
 
 # ---------------------------------------------------------------------------
 # brand guide: the brand book as an A4 PDF (kadash-brand-guide.pdf)
@@ -2089,14 +2581,14 @@ def main():
     ap.add_argument('--frames', required=True)
     ap.add_argument('--work', default=None)
     ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,launch,why,motion,promo,'
-                                      'story,guide')
+                                      'story,dm,guide')
     A = ap.parse_args()
     tmp = None
     if not A.work:
         tmp = A.work = tempfile.mkdtemp(prefix='kadash-')
     steps = A.only.split(',')
     for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'launch', 'why', 'motion',
-                 'promo', 'story', 'guide'):
+                 'promo', 'story', 'dm', 'guide'):
         if name in steps:
             if name == 'templates' and not os.path.exists(work('photos', 'riso-06.png')):
                 build_drawings()

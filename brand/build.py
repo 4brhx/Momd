@@ -2078,13 +2078,15 @@ def dm_mux():
 # (dashed: not built yet); the red fills the sketch into a phone and the site comes alive
 # (built lines are solid white on the red); the red becomes a marker that hops down the four
 # steps of the work on the beat; it holds the three things we make; it floods the frame for
-# the call to action (a paper plane: send us a message), then the logo sting. 100 bpm, the
-# beat grid starts at -0.2 s (one bar = 2.4 s), and the main events sit on it.
+# the call to action (a paper plane: send us a message), then the logo sting. The times below
+# are script times: the opening (script -0.3 - 1.9 s) plays slower, in 2.5 s, so the hook can be
+# read; after it real time = script time + 0.6 s. 100 bpm, the beat grid starts at -0.2 s (real),
+# and the main events sit on it.
 ID_PHONE = (540, 1110, 270, 440, 3.6, 0.0)
 ID_STEP_X, ID_STEP_Y, ID_DOT_R = 710, [780, 990, 1200, 1410], 92.0
 ID_BAND = (540, 1140, 450, 340, 2.6, 0.0)
 ID_SKETCH = (-0.3, 1.9)                # the pencil (already drawing on the first frame)
-ID_FILL = (2.05, 2.65)                 # the red fills the sketch (the beat comes in at 2.2)
+ID_FILL = (2.05, 2.65)                 # the red fills the sketch (the beat comes in at real 2.8)
 ID_TAP, ID_TOAST = 3.4, 4.0            # a tap on the button, an order comes in
 ID_TO_STEPS = (5.2, 5.8)
 ID_STEPS = [5.8, 6.4, 7.0, 7.6]        # the marker lands on each step
@@ -2096,8 +2098,8 @@ ID_SHRINK = (14.5, 15.2)
 ID_END = 15.2                          # then the logo sting
 ID_DASH = '10 22 16 20 8 24'           # the sketch's hand-uneven dashes at the video's line weight
 ID_TEXT = [  # [(text, class, colour, in)], out, top
-    ([('عندك', 'h', BLACK, -0.6), ('مشروع؟', 'h', RED, -0.45)], 1.95, 300),
-    ([('من الفكرة', 'h', BLACK, 2.3), (f'لـ{NBSP}Website شغّال', 'h', RED, 2.5)], 5.0, 300),
+    ([('عندك', 'h', BLACK, -0.6), ('مشروع؟', 'h', RED, -0.45), ('والفكرة بعدها على ورق؟', 'b', BLACK, 0.3)], 1.95, 270),
+    ([('نحوّلها', 'h', BLACK, 2.3), (f'لـ{NBSP}Website شغّال', 'h', RED, 2.5)], 5.0, 300),
     ([('ويّاك', 'h', BLACK, 5.35), ('خطوة بخطوة', 'h', RED, 5.55)], 8.35, 300),
     ([('نسويلك', 'h', BLACK, 8.75), ('اللي يناسب شغلك', 'h', RED, 8.95)], 11.0, 300),
     ([('دز رسالة', 'h', WHITE, 11.85), ('وابدي', 'h', WHITE, 12.05)], 14.2, 330),
@@ -2105,6 +2107,21 @@ ID_TEXT = [  # [(text, class, colour, in)], out, top
 ID_STEP_TXT = ['نسمع فكرتك', 'نصمم', 'نبني', 'نطلقه']
 ID_ROW_Y = [980, 1140, 1300]
 ID_ROW_TXT = ['موقع تعريفي', 'متجر إلكتروني', 'نظام إدارة']
+ID_CUT = (1.9, 2.5)                    # script 1.9 s plays at real 2.5 s
+
+
+def idea_script(t):
+    """Real time (s) -> script time (the times written above)."""
+    a, b = ID_CUT
+    return t * a / b if t < b else t - (b - a)
+
+
+def idea_real(s):
+    a, b = ID_CUT
+    return s * b / a if s < a else s + (b - a)
+
+
+ID_LEN = idea_real(ID_END)
 
 
 def idea_world(v):
@@ -2124,7 +2141,8 @@ def idea_world(v):
     W['sketch'] = [(loop(o), 'out'), (hand(seg(P(505, 712), P(575, 712))), 'both'),
                    (loop(disc(700, 758, 21, 40)), 'out'), (hand(seg(P(440, 758), P(372, 758))), 'out'),
                    (hand(seg(P(340, 800), P(740, 800))), 'both'), (loop(rrect(360, 840, 720, 1060, 22)), 'both'),
-                   (hand(seg(P(388, 864), P(692, 1036))), 'out'), (hand(seg(P(692, 864), P(388, 1036))), 'out'),
+                   (hand(np.array([[384, 1036], [470, 930], [530, 1000], [580, 950], [696, 1036]], float)), 'out'),
+                   (loop(disc(640, 892, 22, 36)), 'out'),
                    (hand(seg(P(720, 1115), P(420, 1115))), 'both'), (hand(seg(P(720, 1165), P(520, 1165))), 'both'),
                    (loop(rrect(520, 1225, 720, 1300, 37)), 'both')]
     W['sketch'] += [(loop(rrect(x, 1350, x + 100, 1450, 16)), 'both') for x in (610, 490, 370)]
@@ -2192,6 +2210,7 @@ def idea_world(v):
     W['plane'] = loop(np.array([[118, 0], [-102, -88], [-50, 0], [-102, 88]], float))
     W['fold'] = hand(seg(P(-50, 0), P(34, 0)))
     W['under'] = hand(seg(P(340, 1362), P(740, 1358)))
+    W['idea_arrow'] = pencil_arrow_parts(rng, (160, 1012), (178, 1092), (256, 1120))   # "فكرتك" -> the sketch
     return W
 
 
@@ -2246,7 +2265,7 @@ def idea_reveal(strokes, p):
 
 
 def idea_frame(f, states):
-    t = f / FPS
+    t = idea_script(f / FPS)
     st = states[(f // 2) % 3]
     W = st['world']
     blob = idea_blob(t, st['harm'])
@@ -2269,6 +2288,12 @@ def idea_frame(f, states):
                 line(q, 8.0, 'out', 'all', frame_op)
             else:
                 line(q, 8.0, tag, 'out' if tag == 'both' else 'all')
+        idea_o = 1.0 - ease_io(ramp(t, ID_FILL[0], ID_FILL[0] + 0.3))   # the "your idea" note, gone with the red
+        arrow = reveal_lines(W['idea_arrow'][:1], ease_io(ramp(t, 0.95, 1.3)))
+        if t >= 1.3:
+            arrow += W['idea_arrow'][1:]
+        for q in arrow if idea_o > 0 else []:
+            line(q, 4.5, 'both', None, idea_o)
         for q, t0 in W['built']:
             g = ease_back(ramp(t, t0, t0 + 0.25), 2.0) * (1 - site_out)
             if g > 0.02:
@@ -2363,6 +2388,10 @@ def idea_frame(f, states):
                 items.append(('s', row_text, 'both'))
     # 4. the call to action: the plane flies in on a dotted trail and lands; the note
     note = ''
+    pw, po = ease_out(ramp(t, 0.7, 1.1)), 1.0 - ease_io(ramp(t, ID_FILL[0], ID_FILL[0] + 0.3))
+    if pw * po > 0:                                    # "your idea", written by hand next to the sketch
+        note = (f'<div class="abs note" style="left:40px;width:240px;top:926px;text-align:center;color:{BLACK};'
+                f'clip-path:inset(0 0 0 {100 * (1 - pw):.1f}%);opacity:{po:.3f}">فكرتك</div>')
     if ID_PLANE[0] < t < ID_SHRINK[0]:
         gone = ease_io(ramp(t, 14.2, 14.45))
         s = ease_io(ramp(t, *ID_PLANE))
@@ -2461,7 +2490,7 @@ def idea_frame(f, states):
                      f'transform:translateY({30 * (1 - p) + ry:.1f}px)">{txt}</div>')
     css = ('.blk{left:0;right:0;text-align:center;white-space:nowrap}'
            ".h{font:700 104px/1.1 'Readex Pro';letter-spacing:-1px}"
-           ".b{font:400 46px/1.45 'Readex Pro'} .h+.b{margin-top:22px}"
+           ".b{font:400 54px/1.45 'Readex Pro'} .h+.b{margin-top:22px}"
            f".note{{white-space:nowrap;padding:8px 0;font:700 52px/1.3 'Playpen Sans Arabic';color:{WHITE}}}")
     return page(PW, PH, svg_layer(PW, PH, inner) + f'<div class="abs blk" style="top:{top}px">{rows}</div>' + note,
                 css=css, bg=WHITE)
@@ -2474,26 +2503,27 @@ def idea_audio(path):
     kit = audio_kit(53)
     au, SR, rng = kit.au, kit.SR, kit.rng
     hz, pad, key, sub, bloop, swish = kit.hz, kit.pad, kit.key, kit.sub, kit.bloop, kit.swish
-    total = ID_END + 3.0
+    R = idea_real                                      # script -> real time for every event below
+    total = ID_LEN + 3.0
     N = int((total + 3.0) * SR)
     mus, mwet, drums, fx, fwet = au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N)
     beat, g0 = 0.6, -0.2
-    bars = [(g0, 43, [55, 59, 62, 66], [67, 74, 71, 69]),             # Gmaj9 (the sketch)
-            (g0 + 4 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76]),  # Dmaj9 (the red fills it)
-            (g0 + 8 * beat, 47, [54, 57, 61, 62], [71, 78, 74, 73]),  # Bm9
-            (g0 + 12 * beat, 43, [54, 57, 59, 62], [67, 74, 71, 69]),  # Gmaj9 (the steps)
-            (g0 + 16 * beat, 45, [57, 61, 64], [69, 76, 73, 71]),     # A (the rows)
-            (g0 + 20 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76]),  # Dmaj9 (the call to action)
-            (g0 + 24 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76])]  # under the sting
+    bars = [(g0, 43, [55, 59, 62, 66], [67, 74, 71, 69]),             # Gmaj9 (the sketch, 5 beats)
+            (g0 + 5 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76]),  # Dmaj9 (the red fills it)
+            (g0 + 9 * beat, 47, [54, 57, 61, 62], [71, 78, 74, 73]),  # Bm9
+            (g0 + 13 * beat, 43, [54, 57, 59, 62], [67, 74, 71, 69]),  # Gmaj9 (the steps)
+            (g0 + 17 * beat, 45, [57, 61, 64], [69, 76, 73, 71]),     # A (the rows)
+            (g0 + 21 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76]),  # Dmaj9 (the call to action)
+            (g0 + 25 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76])]  # under the sting
     for j, (c0, bm, pm, arp) in enumerate(bars):
         c1 = bars[j + 1][0] if j + 1 < len(bars) else total
         p_ = pad(pm, c1 - c0, 0.5 if j else 0.15)
         mus.add(p_, c0, 0.13)
         mwet.add(p_, c0, 0.09)
-        if c0 >= 2.0:
+        if c0 >= 2.5:
             mus.add(sub(bm, c1 - c0), c0, 0.10)
         k, bt = 0, max(c0, 0.0)
-        while bt < min(c1, ID_SHRINK[0]) - 0.01:                     # eighth-note arpeggio
+        while bt < min(c1, R(ID_SHRINK[0])) - 0.01:                     # eighth-note arpeggio
             ky = key(arp[k % 4] + (12 if k % 8 == 7 else 0))
             g = 0.09 if k % 2 == 0 else 0.06
             mus.add(ky, bt, g, -0.3 + 0.6 * (k % 2))
@@ -2501,8 +2531,8 @@ def idea_audio(path):
             k += 1
             bt += beat / 2
     # the beat: from the fill to the flood, kick 1 & 3, clap 2 & 4, soft hats on the eighths
-    n_ = 4
-    while g0 + n_ * beat < ID_FLOOD[0] - 0.01:
+    n_ = 5
+    while g0 + n_ * beat < R(ID_FLOOD[0]) - 0.01:
         t0 = g0 + n_ * beat
         if n_ % 2 == 0:
             drums.add(au.kick(0.45, 120, 44), t0, 0.30)
@@ -2516,46 +2546,48 @@ def idea_audio(path):
     W0 = idea_world(0)
     sk = W0['sketch']
     lens = np.array([polylen(q) for q, _ in sk])
-    edges = ID_SKETCH[0] + (ID_SKETCH[1] - ID_SKETCH[0]) * np.concatenate([[0], np.cumsum(lens)]) / lens.sum()
+    edges = [R(e) for e in ID_SKETCH[0] + (ID_SKETCH[1] - ID_SKETCH[0]) * np.concatenate([[0], np.cumsum(lens)]) / lens.sum()]
     for a, b in zip(edges[:-1], edges[1:]):
         if b - a > 0.04:
             fx.add(kit.pencil_noise(b - a - 0.02), a, 0.05, float(rng.uniform(-0.3, 0.3)))
-    fx.add(au.whoosh(0.8, 300, 5000, rise=True), ID_FILL[0] - 0.75, 0.12)
-    fx.add(au.kick(0.9, 90, 36), 2.2, 0.20)
-    fx.add(bloop(420, 160, 0.3), ID_FILL[0], 0.12)
+    fx.add(au.whoosh(0.8, 300, 5000, rise=True), R(ID_FILL[0]) - 0.75, 0.12)
+    fx.add(au.kick(0.9, 90, 36), R(ID_FILL[0]) + 0.15, 0.20)
+    fx.add(bloop(420, 160, 0.3), R(ID_FILL[0]), 0.12)
     for q, t0 in W0['built']:
-        fx.add(bloop(900, 520, 0.1), t0 + 0.05, 0.03, float(rng.uniform(-0.5, 0.5)))
+        fx.add(bloop(900, 520, 0.1), R(t0) + 0.05, 0.03, float(rng.uniform(-0.5, 0.5)))
+    fx.add(kit.pencil_noise(0.45), R(0.7), 0.035, -0.5)              # the "your idea" note
 
     def bell(m, t0, gain, pan=0.0, dur=2.0):
         b_ = au.bell(hz(m), dur)
         fx.add(b_, t0, gain, pan)
         fwet.add(b_, t0, gain * 1.1, pan)
-    fx.add(swish(0.45, 1200, 3000), 2.95, 0.04, 0.4)                # the cursor
-    fx.add(au.tek(0.05, 1.5), ID_TAP, 0.08, 0.1)                     # the tap
-    fx.add(bloop(650, 300, 0.16), ID_TAP + 0.02, 0.09)
-    bell(86, ID_TOAST + 0.05, 0.07, 0.15)                            # the order comes in
-    bell(93, ID_TOAST + 0.15, 0.06, 0.2)
-    fx.add(swish(0.4, 2400, 300), 4.95, 0.06)                        # the site steps back
+    fx.add(swish(0.45, 1200, 3000), R(2.95), 0.04, 0.4)             # the cursor
+    fx.add(au.tek(0.05, 1.5), R(ID_TAP), 0.08, 0.1)                  # the tap
+    fx.add(bloop(650, 300, 0.16), R(ID_TAP) + 0.02, 0.09)
+    bell(86, R(ID_TOAST) + 0.05, 0.07, 0.15)                         # the order comes in
+    bell(93, R(ID_TOAST) + 0.15, 0.06, 0.2)
+    fx.add(swish(0.4, 2400, 300), R(4.95), 0.06)                     # the site steps back
     for k, (t0, m) in enumerate(zip(ID_STEPS, (74, 76, 78, 81))):    # the marker lands on each step
-        fx.add(bloop(520 + 60 * k, 200, 0.25), t0 - 0.02, 0.11)
-        bell(m, t0, 0.07, 0.25)
+        fx.add(bloop(520 + 60 * k, 200, 0.25), R(t0) - 0.02, 0.11)
+        bell(m, R(t0), 0.07, 0.25)
     for j, m in enumerate((86, 90, 93, 98)):                         # the launch sparkles
-        bell(m, ID_STEPS[3] + 0.06 + 0.07 * j, 0.035, -0.4 + 0.25 * j, 1.4)
-    fx.add(swish(0.6, 300, 2400), ID_TO_BAND[0], 0.06)
+        bell(m, R(ID_STEPS[3]) + 0.06 + 0.07 * j, 0.035, -0.4 + 0.25 * j, 1.4)
+    fx.add(swish(0.6, 300, 2400), R(ID_TO_BAND[0]), 0.06)
     for k, (t0, m) in enumerate(zip(ID_ROWS, (78, 81, 85))):
-        fx.add(bloop(700, 330, 0.18), t0, 0.08, 0.2)
-        fx.add(kit.pencil_noise(0.3), t0 - 0.1, 0.02, 0.3)
-        bell(m, t0 + 0.04, 0.06, 0.3)
-    t0, t1 = ID_FLOOD
+        fx.add(bloop(700, 330, 0.18), R(t0), 0.08, 0.2)
+        fx.add(kit.pencil_noise(0.3), R(t0) - 0.1, 0.02, 0.3)
+        bell(m, R(t0) + 0.04, 0.06, 0.3)
+    t0, t1 = R(ID_FLOOD[0]), R(ID_FLOOD[1])
     fx.add(au.whoosh(t1 - t0, 250, 2600, rise=True), t0, 0.11)
     fx.add(au.kick(0.9, 90, 36), t1 - 0.04, 0.22)
-    fx.add(swish(ID_PLANE[1] - ID_PLANE[0] + 0.15, 700, 3500), ID_PLANE[0], 0.10, -0.3)   # the plane
-    fx.add(bloop(500, 220, 0.25), ID_PLANE[1], 0.09)
-    bell(86, ID_PLANE[1] + 0.03, 0.09)
-    bell(93, ID_PLANE[1] + 0.18, 0.06, 0.2)
-    fx.add(kit.pencil_noise(0.6), 13.1, 0.03)                         # the note
-    fx.add(kit.pencil_noise(0.4), 13.55, 0.02)
-    t0, t1 = ID_SHRINK
+    t0, t1 = R(ID_PLANE[0]), R(ID_PLANE[1])
+    fx.add(swish(t1 - t0 + 0.15, 700, 3500), t0, 0.10, -0.3)         # the plane
+    fx.add(bloop(500, 220, 0.25), t1, 0.09)
+    bell(86, t1 + 0.03, 0.09)
+    bell(93, t1 + 0.18, 0.06, 0.2)
+    fx.add(kit.pencil_noise(0.6), R(13.1), 0.03)                      # the note
+    fx.add(kit.pencil_noise(0.4), R(13.55), 0.02)
+    t0, t1 = R(ID_SHRINK[0]), R(ID_SHRINK[1])
     fx.add(swish(t1 - t0 + 0.1, 2400, 300), t0, 0.08)
     # mix: reverb on the music and the bells, master, then the sting
     from scipy import signal
@@ -2566,7 +2598,7 @@ def idea_audio(path):
     R = mus.R[:n] + drums.R[:n] + 0.9 * signal.fftconvolve(mwet.R, irR)[:n] + fx.R[:n] + \
         0.9 * signal.fftconvolve(fwet.R, irR)[:n]
     t = np.arange(n) / SR
-    env = np.clip(1 - 0.45 * np.clip((t - ID_END + 0.2) / 0.4, 0, 1), 0, 1) * \
+    env = np.clip(1 - 0.45 * np.clip((t - ID_LEN + 0.2) / 0.4, 0, 1), 0, 1) * \
         np.clip(1 - np.clip((t - total + 1.6) / 1.6, 0, 1), 0, 1)
     x = np.stack([L * env, R * env], 1)
     x = au.highpass(x.T, 30, 2).T
@@ -2576,7 +2608,7 @@ def idea_audio(path):
     import wave
     with wave.open(sw) as w:
         st_ = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32767.0
-    i0 = int(ID_END * SR)
+    i0 = int(ID_LEN * SR)
     m = min(len(st_), n - i0)
     x[i0:i0 + m] += 0.78 * st_[:m]
     x = np.tanh(x * 1.2) / np.tanh(1.2) * 0.9
@@ -2596,7 +2628,7 @@ def build_idea(frames=None):
         harm = [(k, a * br.uniform(0.85, 1.15), p + br.normal(0, 0.1)) for k, a, p in harm]
         states.append(dict(harm=harm, world=idea_world(v)))
     jobs = []
-    for f in (frames if frames is not None else range(int(round(ID_END * FPS)))):
+    for f in (frames if frames is not None else range(int(round(ID_LEN * FPS)))):
         src = work('idea', f'd_{f:04d}.html')
         write(src, idea_frame(f, states))
         jobs.append(dict(src=src, out=work('idea', f'd_{f:04d}.png'), w=PW, h=PH, bg=True))
@@ -2615,7 +2647,7 @@ def idea_mux():
                     '-i', sting, '-i', wav, '-filter_complex',
                     '[0:v]format=yuv420p,setsar=1[a];[1:v]fps=24,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1:a=0[v]',
                     '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high',
-                    '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{ID_END + 3.0:.3f}',
+                    '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{ID_LEN + 3.0:.3f}',
                     '-movflags', '+faststart', out('motion', 'kadash-idea-to-website-ad.mp4')], check=True)
 
 # ---------------------------------------------------------------------------

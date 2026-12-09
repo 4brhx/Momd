@@ -2,8 +2,9 @@
 # -*- coding: utf-8 -*-
 """
 Build every asset of the كدش identity: logos, icons, social templates, print
-mock-ups, a brand board, the launch posts, the "why a website" posts and their
-silent reel, the animated logo (with sound) and the brand guide (PDF).
+mock-ups, a brand board, the launch posts, the "why a website" posts and two
+reels about it (a silent one and a story with a calm score), the animated logo
+(with sound) and the brand guide (PDF).
 
 usage:
   python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--work DIR] [--only a,b]
@@ -11,7 +12,7 @@ usage:
     REEL_CACHE   the reel's cache (card_XX.npz, poster_XX_V.png), see ../reel/make_reel.py --cache
     REEL_FRAMES  the reel's drawings (u_000.png ...) used in the profile preview
     --only       any of: logos, drawings, icons, templates, print, profile, board, launch, why, motion, promo,
-                 guide
+                 story, guide
 Needs numpy, scipy, Pillow, node + playwright (raster.js) and ffmpeg.
 """
 import argparse
@@ -1145,6 +1146,424 @@ def build_promo(frames=None):
 
 
 # ---------------------------------------------------------------------------
+# "why a website" story reel (9:16, with a calm score): one red blob in the middle of
+# the frame becomes each part of the story: a shop that closes at night, a phone that
+# keeps taking orders, a list of search results, a trusted badge; then it floods the
+# frame for the offer and shrinks into the logo sting. 90 bpm (one beat = 16 frames);
+# the morphs fall on the chord changes.
+SW, SH = PW, PH
+STORY_END = 28.0                              # then the logo sting (3 s, with its own sound)
+SHAPES = dict(dot=(540, 1090, 0, 0, 2.4, -0.02), shop=(540, 1090, 440, 330, 2.4, -0.02),
+              phone=(540, 1080, 255, 420, 3.6, 0.0), list=(540, 1090, 430, 310, 3.0, 0.02),
+              badge=(540, 1060, 330, 330, 2.05, 0.0), full=(540, 960, 1500, 1500, 2.0, 0.0),
+              end=(545, 965, 0, 0, 2.0, 0.0))
+MORPHS = [(0.25, 0.95, 'dot', 'shop'), (6.5, 7.2, 'shop', 'phone'), (11.9, 12.6, 'phone', 'list'),
+          (17.2, 17.9, 'list', 'badge'), (22.5, 23.3, 'badge', 'full'), (27.3, 28.0, 'full', 'end')]
+STORY_TEXT = [   # [(text, h = headline / b = body, colour, in)], out, top
+    ([('محلك يسدّ', 'h', BLACK, 1.0), ('بالليل…', 'h', RED, 1.35)], 6.15, 330),
+    ([(f'بس الـ{NBSP}Website', 'h', BLACK, 7.05), ('ما يسدّ أبد', 'h', RED, 7.35),
+      ('الزبون يطلب حتى وانت نايم.', 'b', BLACK, 7.85)], 11.55, 330),
+    ([(f'يدوّرون بـ{NBSP}Google', 'h', BLACK, 12.45), ('ويوصلولك انت', 'h', RED, 12.75),
+      ('زبائن جدد ما كانوا يعرفونك.', 'b', BLACK, 13.25)], 16.85, 330),
+    ([('والزبون', 'h', BLACK, 17.75), ('يثق بيك', 'h', RED, 18.05),
+      ('شكل محترف يريّحه ويخلّيه يرجعلك.', 'b', BLACK, 18.55)], 22.15, 330),
+    ([('احنا نسويلك', 'h', WHITE, 23.2), (f'الـ{NBSP}Website', 'h', WHITE, 23.5),
+      ('تصميم وبرمجة، من الفكرة للشاشة.', 'b', WHITE, 24.0), ('دزلنا رسالة ونبدي.', 'b', WHITE, 24.3)], 26.9, 410),
+]
+SHUTTER = (3.7, 5.0)
+CARDS = (8.6, 9.5, 10.4)
+LENS = [(13.8, (1250.0, 700.0)), (14.6, (600.0, 900.0)), (15.0, (600.0, 900.0)), (15.6, (515.0, 1075.0)),
+        (16.85, (515.0, 1075.0)), (17.3, (1300.0, 1600.0))]
+FOUND = 15.7
+RATING = [19.8 + 0.28 * k for k in range(5)]
+
+
+def story_blob(t, harm):
+    params = np.array(SHAPES['dot'], float)
+    for t0, t1, a, b in MORPHS:
+        if t >= t0:
+            p = ramp(t, t0, t1)
+            e = ease_back(p, 1.2) if a == 'dot' else ease_io(p)
+            A, B = np.array(SHAPES[a], float), np.array(SHAPES[b], float)
+            params = A + (B - A) * e
+    cx, cy, rx, ry, n, rot = params
+    return Blob(cx, cy, rx, ry, n, rot, harm) if rx > 2 else None
+
+
+def story_parts(v):
+    """The drawings of every scene for boil state v (screen pixels)."""
+    rng = np.random.default_rng(900 + v)
+
+    def hand(pts, closed=False):
+        return wobble(np.asarray(pts, float), rng, 1.3, 130.0, step=2.0, closed=closed)
+    d = {}
+    # 1. the shop: awning with scallops, walls, a counter with ironwork pieces and a lamp, the shutter
+    sc = [arc(P(250 + 72.5 * k + 36.25, 900), 36.25, 36.25, math.pi, 0, 20) for k in range(8)]
+    d['shop'] = [hand(join(seg(P(250, 900), P(300, 830)), seg(P(300, 830), P(780, 830)), seg(P(780, 830), P(830, 900)))),
+                 hand(join(*sc)), hand(seg(P(300, 945), P(300, 1300))), hand(seg(P(780, 945), P(780, 1300))),
+                 hand(seg(P(220, 1300), P(860, 1300))), hand(seg(P(335, 962), P(745, 962)))]
+    d['display'] = [hand(seg(P(345, 1210), P(735, 1210))), hand(seg(P(540, 962), P(540, 1020)))]
+    d['display_f'] = [disc(540, 1036, 16.0, 20)] + [diamond(rng, x, 1166, 16.0, 22.0) for x in (430, 540, 650)]
+    d['slats'] = [hand(seg(P(345, 0), P(735, 0))) for _ in range(14)]
+    d['moon'] = [wobble(crescent(170, 720, 48.0), rng, 0.5, 60.0, closed=True, step=1.5),
+                 diamond(rng, 262, 668, 7.0, 9.0), diamond(rng, 120, 640, 5.0, 6.5)]
+    # 2. the phone: notch, home bar, a page header, then the orders coming in
+    d['phone'] = [hand(seg(P(505, 712), P(575, 712))), hand(seg(P(490, 1452), P(590, 1452))),
+                  hand(seg(P(345, 812), P(735, 812))), hand(seg(P(720, 862), P(470, 862))),
+                  hand(seg(P(720, 906), P(560, 906)))]
+    d['phone_f'] = [diamond(rng, 712 - 34 * k, 772, 9.0, 12.0) for k in range(3)]
+    d['card'] = [dict(box=hand(rrect(350, y, 730, y + 112, 24), True), dot=diamond(rng, 690, y + 56, 13.0, 16.0),
+                      line=hand(seg(P(648, y + 82), P(470, y + 82))), y=y) for y in (958, 1098, 1238)]
+    # 3. the search results and the magnifier (drawn around (0, 0), moved along LENS)
+    d['rows'] = []
+    for y in (900, 1075, 1250):
+        d['rows'] += [hand(rrect(735, y - 52, 840, y + 52, 16), True), hand(seg(P(695, y - 22), P(300, y - 22))),
+                      hand(seg(P(695, y + 28), P(400, y + 28)))]
+    R = 72.0
+    d['lens'] = [hand(disc(0, 0, R, 80), True), hand(arc(P(0, 0), 0.68 * R, 0.68 * R, math.radians(196),
+                                                         math.radians(250), 20))]
+    a = math.radians(45)
+    d['handle'] = [hand(seg(P((R + 2) * math.cos(a), (R + 2) * math.sin(a)), P(2.7 * R * math.cos(a), 2.7 * R * math.sin(a))))]
+    d['found'] = [wobble(star_polygon(787, 1075, 34.0), rng, 0.6, 50.0, closed=True, step=1.0),
+                  diamond(rng, 880, 1010, 8.0, 10.0), diamond(rng, 890, 1138, 6.0, 7.5)]
+    # 4. the badge and five rating diamonds under the blob
+    s = 215.0 / 225.0
+    d['badge'] = [hand(star_polygon(540, 1060, 215.0), True)]
+    d['check'] = [hand(join(seg(P(540 - 96 * s, 1062), P(540 - 28 * s, 1060 + 70 * s)),
+                            seg(P(540 - 28 * s, 1060 + 70 * s), P(540 + 104 * s, 1060 - 72 * s))))]
+    d['rating'] = [diamond(rng, 540 + 80 * (k - 2), 1478, 17.0, 22.0) for k in range(5)]
+    # 5. the offer: the site we hand over, white on the flooded red
+    d['site'], _, d['site_f'] = why_drawing('browser', rng, 540, 1225, 270)
+    return d
+
+
+def pop(q, g, dy=0.0):
+    c = q.mean(0)
+    return c + (q - c) * g + np.array([0.0, dy])
+
+
+def story_frame(f, states):
+    t = f / FPS
+    st = states[(f // 2) % 3]
+    D = st['parts']
+    blob = story_blob(t, st['harm'])
+    layers = []   # ('ink', lines, heavy, fills, texts), ('group', transform, lines, fills, texts), ('cover', svg)
+
+    def ink(lines=(), heavy=(), fills=(), texts=''):
+        layers.append(('ink', list(lines), list(heavy), list(fills), texts))
+
+    def shown(a, b, out, dur=0.4):
+        return min(ease_io(ramp(t, a, b)), 1.0 - ease_io(ramp(t, out, out + dur)))
+
+    def popped(a, out, dur=0.3):
+        return ease_back(ramp(t, a, a + dur)) * (1.0 - ease_io(ramp(t, out, out + 0.3)))
+    # 1. shop
+    if t < 6.7:
+        ink(reveal_lines(D['display'], shown(2.5, 2.9, 6.15)),
+            fills=[pop(q, g) for k, q in enumerate(D['display_f']) if (g := popped(2.9 + 0.12 * k, 6.15)) > 0.02])
+        p = ease_io(ramp(t, *SHUTTER))
+        if p > 0:
+            bottom = 962 + p * (1298 - 962)
+            e = shown(-1, 0, 6.15)
+            layers.append(('cover', f'<rect x="338" y="962" width="404" height="{bottom - 962:.1f}" fill="{RED}"/>'
+                           if e > 0 else ''))
+            ys = [bottom - 28 * k for k in range(len(D['slats'])) if bottom - 28 * k > 978]
+            sl = [q + np.array([0.0, y]) for q, y in zip(D['slats'], ys)]
+            ink(reveal_lines(sl[1:], e), reveal_lines(sl[:1], e))
+        ink(reveal_lines(D['shop'], shown(1.3, 2.9, 6.15)))
+    if 5.0 < t < 12.0:
+        ink(fills=[pop(q, g) for k, q in enumerate(D['moon']) if (g := popped(5.1 + 0.25 * k, 11.55)) > 0.02])
+    # 2. phone
+    if 7.0 < t < 12.1:
+        ink(reveal_lines(D['phone'], shown(7.2, 8.2, 11.55)),
+            fills=[pop(q, g) for k, q in enumerate(D['phone_f']) if (g := popped(8.1 + 0.1 * k, 11.55)) > 0.02])
+        for c, t0 in zip(D['card'], CARDS):
+            g = popped(t0, 11.55, 0.45)
+            if g <= 0.02:
+                continue
+            dy = 30 * (1 - ease_out(ramp(t, t0, t0 + 0.45)))
+            cy = c['y'] + 56
+            tr = f'translate(540 {cy + dy:.1f}) scale({g:.3f}) translate(-540 {-cy})'
+            txt = (f'<text x="642" y="{c["y"] + 52}" text-anchor="start" direction="rtl" font-family="Readex Pro" '
+                   f'font-weight="600" font-size="34">طلب جديد</text>')
+            layers.append(('group', tr, [c['box'], c['line']], [c['dot']], txt))
+    # 3. search results
+    if 12.4 < t < 17.4:
+        ink(reveal_lines(D['rows'], shown(12.6, 13.8, 16.85)),
+            fills=[pop(q, g) for k, q in enumerate(D['found']) if (g := popped(FOUND + 0.15 * k, 16.85, 0.35)) > 0.02])
+        if t >= LENS[0][0]:
+            pos = LENS[0][1]
+            for (ta, pa), (tb, pb) in zip(LENS, LENS[1:]):
+                if t >= ta:
+                    e = ease_io(ramp(t, ta, tb))
+                    pos = (pa[0] + (pb[0] - pa[0]) * e, pa[1] + (pb[1] - pa[1]) * e)
+            off = np.array(pos)
+            ink([q + off for q in D['lens']], [q + off for q in D['handle']])
+    # 4. badge
+    if 17.6 < t < 22.7:
+        ink(reveal_lines(D['badge'], shown(18.0, 19.1, 22.15)), reveal_lines(D['check'], shown(19.0, 19.5, 22.15)),
+            fills=[pop(q, g) for k, q in enumerate(D['rating']) if (g := popped(RATING[k], 22.15)) > 0.02])
+    # 5. offer
+    if 23.0 < t < 27.5:
+        ink(reveal_lines(D['site'], shown(24.4, 25.6, 26.9)),
+            fills=[pop(q, g) for k, q in enumerate(D['site_f']) if (g := popped(25.6 + 0.1 * k, 26.9)) > 0.02])
+
+    def render(color, inside):
+        s = ''
+        for L in layers:
+            if L[0] == 'cover':
+                s += L[1] if inside else ''
+                continue
+            if L[0] == 'group':         # a card: everything under one pop transform
+                s += (f'<g transform="{L[1]}">' + why_ink(color, L[2], [], L[3])
+                      + L[4].replace('<text ', f'<text fill="{color}" ') + '</g>')
+                continue
+            s += why_ink(color, L[1], L[2], L[3]) + L[4].replace('<text ', f'<text fill="{color}" ')
+        return s
+    inner = f'<rect width="{SW}" height="{SH}" fill="{WHITE}"/>'
+    if blob is not None:
+        outline = path_d(blob.outline(720), True)
+        inner += (f'<defs><clipPath id="in"><path d="{outline}"/></clipPath>'
+                  f'<clipPath id="out"><path d="M-10 -10H{SW + 10}V{SH + 10}H-10Z {outline}" clip-rule="evenodd"/>'
+                  f'</clipPath></defs><path d="{outline}" fill="{RED}"/>'
+                  f'<g clip-path="url(#out)">{render(BLACK, False)}</g><g clip-path="url(#in)">{render(WHITE, True)}</g>')
+        sf = ramp(t, 0.8, 1.4) * (1.0 - ramp(t, 22.5, 22.8))
+        if sf > 0:
+            mr = np.random.default_rng(77)
+            dots = spray(mr, blob, math.radians(205), 220, 0.30, 24) + spray(mr, blob, math.radians(25), 140, 0.22, 18)
+            keep = np.random.default_rng(78).random(len(dots)) < sf
+            inner += dots_svg([p for p, k in zip(dots, keep) if k], BLACK)
+            for th0, span, m in ((math.radians(215), 1.05, 1.09), (math.radians(-10), 0.75, 1.06)):
+                a = pencil_arc(mr, blob, th0, span, m)
+                a = truncate(a, polylen(a) * ramp(t, 1.0, 1.6) * (1.0 - ramp(t, 22.5, 22.8)))
+                if a is not None and len(a) > 1:
+                    inner += (f'<path d="{path_d(a)}" fill="none" stroke="{BLACK}" stroke-width="2.6" '
+                              f'stroke-linecap="round"/>')
+    else:
+        inner += render(BLACK, False)
+    # the words
+    rows, top = '', 330
+    for lines_, out_t, top_ in STORY_TEXT:
+        if t > out_t + 0.4 or t < lines_[0][3]:
+            continue
+        top = top_
+        o = 1.0 - ease_io(ramp(t, out_t, out_t + 0.35))
+        ry = -20 * ease_io(ramp(t, out_t, out_t + 0.35))
+        for txt, cls, col, a in lines_:
+            p = ease_out(ramp(t, a, a + 0.6)) * o
+            if p > 0.001:
+                rows += (f'<div class="{cls}" style="color:{col};opacity:{p:.3f};'
+                         f'transform:translateY({34 * (1 - ease_out(ramp(t, a, a + 0.6))) + ry:.1f}px)">{txt}</div>')
+            else:
+                rows += f'<div class="{cls}" style="opacity:0">{txt}</div>'
+    css = ('.blk{left:0;right:0;text-align:center;white-space:nowrap}'
+           ".h{font:700 100px/1.1 'Readex Pro';letter-spacing:-1px}"
+           ".b{font:400 44px/1.45 'Readex Pro'} .h+.b{margin-top:22px}")
+    return page(SW, SH, svg_layer(SW, SH, inner) + f'<div class="abs blk" style="top:{top}px">{rows}</div>',
+                css=css, bg=WHITE)
+
+
+def story_audio(path):
+    """A calm score in the sting's key: soft pad and felt-piano arpeggios on Bm9 - Gmaj9 - D/F# -
+    Asus4 - A - Dmaj9, gentle sound effects on the story's events, then the sting's own sound."""
+    sys.path.insert(0, os.path.join(HERE, '..', 'reel'))
+    import make_audio as au
+    SR = au.SR
+    total = STORY_END + 3.0
+    N = int((total + 3.0) * SR)
+    mus, mwet, fx, fwet = au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N)
+    rng = np.random.default_rng(31)
+    beat = 2.0 / 3.0
+
+    def hz(m):
+        return 440.0 * 2 ** ((m - 69) / 12.0)
+
+    def tt(dur):
+        return np.arange(int(dur * SR)) / SR
+
+    def pad(midis, dur, att=1.2, rel=1.8):
+        t = tt(dur + rel)
+        x = np.zeros(len(t))
+        for m in midis:
+            for det in (-0.0018, 0.0018):
+                ph = rng.uniform(0, 2 * np.pi)
+                for h, a in ((1, 1.0), (2, 0.32), (3, 0.12), (4, 0.05)):
+                    x += a * np.sin(2 * np.pi * hz(m) * (1 + det) * h * t + ph * h)
+        x = au.lowpass(x, 1500)
+        env = np.where(t < att, np.sin(np.pi / 2 * t / att) ** 2, 1.0)
+        env *= np.where(t > dur, np.cos(np.pi / 2 * np.clip((t - dur) / rel, 0, 1)) ** 2, 1.0)
+        x *= env * (1 + 0.05 * np.sin(2 * np.pi * 0.23 * t))
+        return x / (np.abs(x).max() + 1e-9)
+
+    def key(m, dur=2.6):
+        t, f = tt(dur), hz(m)
+        x = (np.sin(2 * np.pi * f * t) + 0.4 * np.exp(-t / 0.5) * np.sin(2 * np.pi * 2 * f * t)
+             + 0.14 * np.exp(-t / 0.25) * np.sin(2 * np.pi * 3 * f * t)
+             + 0.05 * np.exp(-t / 0.15) * np.sin(2 * np.pi * 4.02 * f * t))
+        x *= (1 - np.exp(-t / 0.006)) * np.exp(-t / 1.1)
+        x += 0.04 * au.lowpass(rng.standard_normal(len(t)), 1500) * np.exp(-t / 0.012)
+        x = au.lowpass(x, 4000)
+        return x / (np.abs(x).max() + 1e-9)
+
+    def sub(m, dur):
+        t = tt(dur + 0.8)
+        x = np.sin(2 * np.pi * hz(m) * t)
+        env = np.minimum(1, t / 0.4) * np.where(t > dur, np.clip(1 - (t - dur) / 0.8, 0, 1), 1.0)
+        return x * env
+
+    def bloop(f0=380.0, f1=150.0, dur=0.28):
+        t = tt(dur)
+        f = f1 + (f0 - f1) * np.exp(-t / 0.035)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * (1 - np.exp(-t / 0.003)) * np.exp(-t / 0.08)
+        return au.lowpass(x, 2000)
+
+    def swish(dur, f0, f1):
+        t = np.linspace(0, 1, int(dur * SR))
+        x = rng.standard_normal(len(t))
+        out_ = np.zeros(len(t))
+        blk = 1024
+        for i in range(0, len(t), blk):
+            fc = f0 * (f1 / f0) ** t[min(i + blk // 2, len(t) - 1)]
+            seg_ = au.bandpass(x[max(0, i - 2048):i + blk], max(60, fc * 0.6), min(SR / 2 - 100, fc * 1.5), 2)
+            out_[i:i + blk] = seg_[-len(out_[i:i + blk]):]
+        return out_ * np.sin(np.pi * t) ** 1.6 / (np.abs(out_).max() + 1e-9)
+
+    def pencil(t0, t1, gain=0.028):
+        n = int((t1 - t0) * SR)
+        x = au.bandpass(rng.standard_normal(n), 1500, 5000, 2)
+        s_ = np.linspace(0, 1, n)
+        env = np.sin(np.pi * s_) ** 0.6 * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 5.5 * s_ * (t1 - t0))))
+        fx.add(x * env / (np.abs(x).max() + 1e-9), t0, gain, -0.1)
+
+    def bell(m, t0, gain, pan=0.0, dur=2.2):
+        b_ = au.bell(hz(m), dur)
+        fx.add(b_, t0, gain, pan)
+        fwet.add(b_, t0, gain * 1.1, pan)
+
+    # music: (start, end, bass, pad, arpeggio)
+    chords = [(0.0, 6.67, 47, [54, 57, 61, 62], [71, 78, 74, 73]),       # Bm9
+              (6.67, 12.0, 43, [54, 57, 59, 62], [67, 74, 71, 69]),      # Gmaj9
+              (12.0, 17.33, 42, [57, 62, 64, 66], [69, 76, 74, 78]),     # D/F#
+              (17.33, 20.0, 45, [57, 62, 64], [69, 76, 74, 71]),         # Asus4
+              (20.0, 22.67, 45, [57, 61, 64], [69, 76, 73, 71]),         # A
+              (22.67, total, 38, [54, 57, 61, 64], [74, 81, 78, 76])]    # Dmaj9
+    for t0, t1, bm, pm, arp in chords:
+        p_ = pad(pm, t1 - t0, 1.6 if t0 == 0 else 0.9)
+        mus.add(p_, t0, 0.16)
+        mwet.add(p_, t0, 0.10)
+        mus.add(sub(bm, t1 - t0), t0, 0.10)
+        k = 0
+        bt = max(t0, 2 * beat)
+        while bt < min(t1, 27.3) - 0.01:
+            nt = arp[k % 4] + (12 if t0 >= 22.67 and k % 8 == 7 else 0)
+            ky = key(nt)
+            g = 0.11 if k % 4 == 0 else 0.075
+            if t0 >= 22.67:
+                g *= 1.25
+            mus.add(ky, bt, g, -0.25 + 0.5 * (k % 2))
+            mwet.add(ky, bt, g * 0.8)
+            if t0 >= 22.67 and k % 2 == 1:              # the offer: a soft eighth-note answer
+                ky2 = key(arp[(k + 2) % 4] + 12, 1.6)
+                mus.add(ky2, bt + beat / 2, 0.04, 0.3)
+                mwet.add(ky2, bt + beat / 2, 0.05)
+            k += 1
+            bt += beat
+    # effects on the story's events
+    fx.add(bloop(), MORPHS[0][0], 0.32)
+    for t0, t1, a, b_ in MORPHS[1:4]:
+        fx.add(swish(t1 - t0 + 0.2, 500, 1800), t0 - 0.05, 0.07, 0.15)
+        fx.add(bloop(260, 120, 0.3), t1 - 0.12, 0.12)
+    for t0, t1 in ((1.3, 2.9), (2.5, 2.9), (7.2, 8.2), (12.6, 13.8), (18.0, 19.1), (19.0, 19.5), (24.4, 25.6)):
+        pencil(t0, t1)
+    s0, s1 = SHUTTER                                  # the shutter rolling down, then the thud
+    for c in np.arange(s0, s1, 0.05):
+        fx.add(au.tek(0.05, 0.55), c + rng.uniform(-0.008, 0.008), 0.035 * (0.6 + 0.4 * math.sin(math.pi * (c - s0) / (s1 - s0))), 0.1)
+    rum = au.bandpass(rng.standard_normal(int((s1 - s0) * SR)), 150, 900, 2)
+    fx.add(rum * np.sin(np.linspace(0, np.pi, len(rum))) / (np.abs(rum).max() + 1e-9), s0, 0.05)
+    fx.add(au.dum(0.4), s1 - 0.02, 0.14)
+    for k, m in enumerate((90, 93, 97)):              # moon and stars
+        bell(m, 5.1 + 0.25 * k, 0.045 - 0.006 * k, -0.4 + 0.2 * k)
+    for k, c in enumerate(CARDS):                     # new orders: a soft two-note ding
+        fx.add(bloop(620, 300, 0.2), c, 0.06)
+        bell(83, c + 0.05, 0.085, -0.3 + 0.3 * k)
+        bell(88, c + 0.17, 0.07, -0.3 + 0.3 * k)
+    fx.add(swish(0.9, 400, 1400), LENS[0][0], 0.06, 0.4)  # the magnifier glides in, moves on, leaves
+    fx.add(swish(0.7, 500, 1200), LENS[2][0], 0.045)
+    fx.add(swish(0.55, 1200, 400), LENS[4][0], 0.045, 0.4)
+    for k, m in enumerate((81, 86, 90)):              # found
+        bell(m, FOUND + 0.15 * k, 0.11 - 0.02 * k, -0.2 + 0.2 * k)
+    for k, m in enumerate((81, 83, 85, 88, 93)):      # five rating diamonds
+        bell(m, RATING[k], 0.07, -0.4 + 0.2 * k, 1.8)
+    t0, t1 = MORPHS[4][:2]                            # the red floods the frame
+    fx.add(au.whoosh(t1 - t0, 250, 2600, rise=True), t0, 0.11)
+    fx.add(au.kick(0.9, 90, 36), t1 - 0.06, 0.22)
+    t0, t1 = MORPHS[5][:2]                            # and shrinks into the logo
+    fx.add(swish(t1 - t0 + 0.1, 2400, 300), t0, 0.08)
+    irL, irR = au.reverb_ir(2.4, 0.75)
+    from scipy import signal
+    n = int(total * SR)
+
+    def mixdown(dry, wet, w=0.9):
+        return (dry.L[:n] + w * signal.fftconvolve(wet.L, irL)[:n], dry.R[:n] + w * signal.fftconvolve(wet.R, irR)[:n])
+    mL, mR = mixdown(mus, mwet)
+    eL, eR = mixdown(fx, fwet)
+    t = np.arange(n) / SR                             # the music steps back for the sting and fades out
+    env = np.clip(1 - 0.45 * np.clip((t - STORY_END + 0.2) / 0.4, 0, 1), 0, 1) * \
+        np.clip(1 - np.clip((t - total + 1.6) / 1.6, 0, 1), 0, 1)
+    env *= np.clip(t / 0.6, 0, 1)
+    x = np.stack([mL * env + eL, mR * env + eR], 1)
+    x = au.highpass(x.T, 30, 2).T
+    x = x / (np.abs(x).max() + 1e-9) * 0.72
+    sw = work('story', 'sting.wav')
+    sting_audio(sw)
+    import wave
+    with wave.open(sw) as w:
+        st_ = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32767.0
+    i0 = int(STORY_END * SR)
+    m = min(len(st_), n - i0)
+    x[i0:i0 + m] += 0.78 * st_[:m]
+    x = np.tanh(x * 1.2) / np.tanh(1.2) * 0.9
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((x * 32767).astype(np.int16).tobytes())
+
+
+def build_story(frames=None):
+    """motion/kadash-why-website-story.mp4: the story reel, then the logo sting, with a calm score."""
+    states = []
+    for v in range(3):
+        harm = make_harm(np.random.default_rng(130), 0.045, 0.0022)
+        br = np.random.default_rng(140 + v)
+        harm = [(k, a * br.uniform(0.85, 1.15), p + br.normal(0, 0.1)) for k, a, p in harm]
+        states.append(dict(harm=harm, parts=story_parts(v)))
+    jobs = []
+    for f in (frames if frames is not None else range(int(round(STORY_END * FPS)))):
+        src = work('story', f's_{f:04d}.html')
+        write(src, story_frame(f, states))
+        jobs.append(dict(src=src, out=work('story', f's_{f:04d}.png'), w=SW, h=SH, bg=True))
+    raster(jobs)
+    if frames is None:
+        story_mux()
+
+
+def story_mux():
+    """The score, and the frames + the logo sting + the score into the MP4."""
+    wav = work('story', 'story.wav')
+    story_audio(wav)
+    sting = out('motion', 'kadash-logo-sting-9x16.mp4')
+    if not os.path.exists(sting):
+        build_motion()
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', work('story', 's_%04d.png'),
+                    '-i', sting, '-i', wav, '-filter_complex',
+                    '[0:v]format=yuv420p,setsar=1[a];[1:v]fps=24,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1:a=0[v]',
+                    '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high',
+                    '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{STORY_END + 3.0:g}',
+                    '-movflags', '+faststart', out('motion', 'kadash-why-website-story.mp4')], check=True)
+
+
+# ---------------------------------------------------------------------------
 # brand guide: the brand book as an A4 PDF (kadash-brand-guide.pdf)
 AR_DIGITS = str.maketrans('0123456789.', '٠١٢٣٤٥٦٧٨٩٫')
 
@@ -1652,14 +2071,14 @@ def main():
     ap.add_argument('--frames', required=True)
     ap.add_argument('--work', default=None)
     ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,launch,why,motion,promo,'
-                                      'guide')
+                                      'story,guide')
     A = ap.parse_args()
     tmp = None
     if not A.work:
         tmp = A.work = tempfile.mkdtemp(prefix='kadash-')
     steps = A.only.split(',')
     for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'launch', 'why', 'motion',
-                 'promo', 'guide'):
+                 'promo', 'story', 'guide'):
         if name in steps:
             if name == 'templates' and not os.path.exists(work('photos', 'riso-06.png')):
                 build_drawings()

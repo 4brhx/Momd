@@ -2,15 +2,16 @@
 # -*- coding: utf-8 -*-
 """
 Build every asset of the كدش identity: logos, icons, social templates, print
-mock-ups, a brand board, the launch posts, the "why a website" posts, the
-animated logo (with sound) and the brand guide (PDF).
+mock-ups, a brand board, the launch posts, the "why a website" posts and their
+silent reel, the animated logo (with sound) and the brand guide (PDF).
 
 usage:
   python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--work DIR] [--only a,b]
     FONT_DIR     ReadexPro-400/600/700.ttf and PlaypenSansArabic-700.ttf (Google Fonts, OFL)
     REEL_CACHE   the reel's cache (card_XX.npz, poster_XX_V.png), see ../reel/make_reel.py --cache
     REEL_FRAMES  the reel's drawings (u_000.png ...) used in the profile preview
-    --only       any of: logos, drawings, icons, templates, print, profile, board, launch, why, motion, guide
+    --only       any of: logos, drawings, icons, templates, print, profile, board, launch, why, motion, promo,
+                 guide
 Needs numpy, scipy, Pillow, node + playwright (raster.js) and ffmpeg.
 """
 import argparse
@@ -28,9 +29,9 @@ from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from kadash import (BLACK, ICON_NAMES, PINK, RED, WHITE, Blob, NameArt, P, arc, avatar, dots_svg,  # noqa: E402
-                    icon_svg, join, lockup, make_harm, path_d, pencil_arc, seg, smooth_noise, spray, stamp,
-                    stamp_parts, star_polygon, svg_doc, symbol, wobble, wordmark)
+from kadash import (BLACK, ICON_NAMES, PINK, RED, WHITE, Blob, NameArt, P, arc, avatar, cubic,  # noqa: E402
+                    dots_svg, icon_svg, join, lockup, make_harm, path_d, pencil_arc, polylen, seg, smooth_noise,
+                    spray, stamp, stamp_parts, star_polygon, svg_doc, symbol, truncate, wobble, wordmark)
 
 # where the ironwork sits in each photo (centre x, centre y, width), from the reel
 PHOTO_META = {0: (1195, 895, 740), 1: (920, 680, 1080), 2: (1024, 720, 1800), 3: (1010, 700, 740),
@@ -654,8 +655,8 @@ def launch_drawing(kind, rng):
     return lines, fills
 
 
-def pencil_arrow(rng, p0, c, p1):
-    """Thin hand-drawn arrow (quadratic curve) for the sketch notes."""
+def pencil_arrow_parts(rng, p0, c, p1):
+    """Thin hand-drawn arrow (quadratic curve) for the sketch notes: [shaft, head, head]."""
     t = np.linspace(0, 1, 40)[:, None]
     p0, c, p1 = (np.asarray(v, float) for v in (p0, c, p1))
     pts = wobble((1 - t) ** 2 * p0 + 2 * (1 - t) * t * c + t ** 2 * p1, rng, 0.8, 60.0, step=2.0)
@@ -665,8 +666,16 @@ def pencil_arrow(rng, p0, c, p1):
         ca, sa = math.cos(a), math.sin(a)
         back = np.array([d[0] * ca - d[1] * sa, d[0] * sa + d[1] * ca])
         heads.append(np.array([p1, p1 - 24 * back]))
+    return [pts] + heads
+
+
+def pencil_svg(parts):
     return ''.join(f'<path d="{path_d(q)}" fill="none" stroke="{BLACK}" stroke-width="3.2" stroke-linecap="round" '
-                   f'stroke-linejoin="round"/>' for q in [pts] + heads)
+                   f'stroke-linejoin="round"/>' for q in parts)
+
+
+def pencil_arrow(rng, p0, c, p1):
+    return pencil_svg(pencil_arrow_parts(rng, p0, c, p1))
 
 
 def river(rng, blob, dip):
@@ -682,10 +691,12 @@ def river(rng, blob, dip):
     return outline, paper
 
 
-def river_svg(outline, outside, inside, k):
-    """The red river and a drawing on it: `outside` is clipped to the paper, `inside` to the red."""
+def river_svg(outline, outside, inside, k, box=(-60, -60, LW + 60, LH + 60)):
+    """The red river and a drawing on it: `outside` is clipped to the paper (box minus the red),
+    `inside` to the red."""
+    x0, y0, x1, y1 = box
     return (f'<defs><clipPath id="in{k}"><path d="{outline}" clip-rule="evenodd"/></clipPath>'
-            f'<clipPath id="out{k}"><path d="M-60 -60H{LW + 60}V{LH + 60}H-60Z {outline}" clip-rule="evenodd"/>'
+            f'<clipPath id="out{k}"><path d="M{x0:g} {y0:g}H{x1:g}V{y1:g}H{x0:g}Z {outline}" clip-rule="evenodd"/>'
             f'</clipPath></defs>'
             f'<path d="{outline}" fill="{RED}" fill-rule="evenodd"/>'
             f'<g clip-path="url(#out{k})">{outside}</g>'
@@ -801,8 +812,9 @@ def crescent(cx, cy, r, off=(0.42, -0.3), k=0.86, n=48):
     return np.vstack([outer, arc(o2, r2, r2, b0, b1, n)[1:-1]])
 
 
-def why_drawing(kind, rng, cx, cy, R):
-    """(lines, heavy lines, filled shapes) for one post, in post pixels, centred at (cx, cy), size R."""
+def why_drawing(kind, rng, cx, cy, R, moon=(190.0, 232.0)):
+    """(lines, heavy lines, filled shapes) for one post, in post pixels, centred at (cx, cy), size R
+    (for 'browser': half the width). moon: where the clock's moon hangs."""
     def hand(pts, closed=False):
         return wobble(np.asarray(pts, float), rng, 1.3, 130.0, step=2.0, closed=closed)
     if kind == 'clock':                     # open all night: the dial at ten to twelve, the moon in the sky
@@ -813,8 +825,31 @@ def why_drawing(kind, rng, cx, cy, R):
                  hand(seg(P(cx, cy), P(*at(11 + 50 / 60, 0.46 * R))))]
         fills = [diamond(rng, *at(h, 0.8 * R), *((12.0, 15.0) if h % 6 == 0 else (15.0, 12.0))) for h in (12, 3, 6, 9)]
         fills += [disc(*at(h, 0.8 * R), 5.5, 16) for h in (1, 2, 4, 5, 7, 8, 10, 11)]
-        fills += [disc(cx, cy, 19.0), wobble(crescent(190, 232, 56.0), rng, 0.5, 60.0, closed=True, step=1.5),
-                  diamond(rng, 298, 176, 7.0, 9.0), diamond(rng, 286, 292, 5.0, 6.5)]
+        mx, my = moon
+        fills += [disc(cx, cy, 19.0), wobble(crescent(mx, my, 56.0), rng, 0.5, 60.0, closed=True, step=1.5),
+                  diamond(rng, mx + 108, my - 56, 7.0, 9.0), diamond(rng, mx + 96, my + 60, 5.0, 6.5)]
+        return lines, [], fills
+    if kind == 'ask':                       # a big Arabic question mark (the Latin one mirrored), diamond dot
+        def q(x, y):
+            return P(cx - x * R, cy + y * R)
+        curve = join(cubic(q(-0.6, -0.42), q(-0.6, -0.8), q(-0.33, -1.0), q(0, -1.0), 50),
+                     cubic(q(0, -1.0), q(0.33, -1.0), q(0.6, -0.8), q(0.6, -0.42), 50),
+                     cubic(q(0.6, -0.42), q(0.6, -0.06), q(0, -0.08), q(0, 0.26), 60), seg(q(0, 0.26), q(0, 0.42), 12))
+        return [], [hand(curve)], [diamond(rng, *q(0, 0.78), 0.12 * R, 0.15 * R)]
+    if kind == 'browser':                   # the site we hand over: chrome, image with the star, text, button
+        x0, x1, y0, y1 = cx - R, cx + R, cy - 0.68 * R, cy + 0.66 * R
+        lines = [hand(rrect(x0, y0, x1, y1, 34), True), hand(seg(P(x0, y0 + 80), P(x1, y0 + 80)))]
+        fills = [diamond(rng, x1 - 50 - k * 44, y0 + 40, 11.0, 14.0) for k in range(3)]
+        ix0, iy0 = x0 + 50, y0 + 124
+        lines.append(hand(rrect(ix0, iy0, ix0 + 196, iy0 + 196, 18), True))
+        lines += [hand(seg(P(x1 - 50, iy0 + 26), P(x1 - 280, iy0 + 26))),
+                  hand(seg(P(x1 - 50, iy0 + 84), P(x1 - 214, iy0 + 84)))]
+        lines.append(hand(rrect(x1 - 194, iy0 + 134, x1 - 50, iy0 + 196, 31), True))
+        fills.append(wobble(star_polygon(ix0 + 98, iy0 + 98, 60.0), rng, 0.8, 60.0, closed=True, step=1.0))
+        tx, ty = x1 - 96, iy0 + 168                 # a cursor clicking the button
+        fills.append(wobble(np.array([[tx, ty], [tx + 6, ty + 62], [tx + 20, ty + 46], [tx + 36, ty + 74],
+                                      [tx + 48, ty + 68], [tx + 34, ty + 40], [tx + 56, ty + 38]], float),
+                            rng, 0.4, 40.0, closed=True, step=1.5))
         return lines, [], fills
     if kind == 'badge':                     # the brand star as a verified badge
         s = R / 225.0
@@ -832,6 +867,14 @@ def why_drawing(kind, rng, cx, cy, R):
     return lines, heavy, fills
 
 
+def why_ink(color, lines, heavy, fills):
+    """A drawing in one colour: lines at the bar weight, heavy lines thicker, filled shapes."""
+    return (f'<g fill="none" stroke="{color}" stroke-linecap="round" stroke-linejoin="round">'
+            + ''.join(f'<path d="{path_d(p)}" stroke-width="{BAR}"/>' for p in lines)
+            + ''.join(f'<path d="{path_d(p)}" stroke-width="{1.7 * BAR}"/>' for p in heavy)
+            + f'</g><g fill="{color}">' + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
+
+
 def why_post(cfg):
     rng = np.random.default_rng(cfg['seed'])
     cx, cy, rx, ry, n, rot = cfg['blob']
@@ -840,10 +883,7 @@ def why_post(cfg):
     lines, heavy, fills = why_drawing(cfg['kind'], rng, *cfg['at'])
 
     def ink(color):
-        return (f'<g fill="none" stroke="{color}" stroke-linecap="round" stroke-linejoin="round">'
-                + ''.join(f'<path d="{path_d(p)}" stroke-width="{BAR}"/>' for p in lines)
-                + ''.join(f'<path d="{path_d(p)}" stroke-width="{1.7 * BAR}"/>' for p in heavy)
-                + f'</g><g fill="{color}">' + ''.join(f'<path d="{path_d(p, True)}"/>' for p in fills) + '</g>')
+        return why_ink(color, lines, heavy, fills)
     k = cfg['n']
     inner = (f'<rect width="{LW}" height="{LH}" fill="{WHITE}"/>' + river_svg(outline, ink(BLACK), ink(WHITE), f'w{k}')
              + launch_marks(rng, blob, cfg['spray'], cfg['arcs'], paper) + pencil_arrow(rng, *cfg['note']['arrow']))
@@ -873,6 +913,235 @@ def build_why():
     launch = [f'launch-{n}.png' for n in (1, 2, 3)]
     grid_preview([('انستغرام بالعربي', [why, launch]), ('انستغرام بالإنجليزي', [why[::-1], launch[::-1]])],
                  'why-website-grid-preview')
+
+
+# ---------------------------------------------------------------------------
+# "why a website" reel (9:16, silent): the camera travels along the red river of the
+# posts, one hill per scene: the question, the three reasons, the offer; then the
+# animated logo. Text only, no sound. Each scene is the post layout, zoomed PZ about the
+# hill: post row PYC lands on reel row PYS; the text sits at PTOP.
+PW, PH, FPS = 1080, 1920, 24
+PZ, PYC, PYS, PTOP = 1.1, 880.0, 1200.0, 300
+PROMO = [   # scene 0 is the rightmost; the camera moves left, so the next scene comes in from the left
+    dict(kind='ask', seed=120, blob=(540, 880, 400, 265, 2.1, 0.0), dip=(20, 560, 220), at=(540, 812, 232),
+         spray=[(334, 150, 0.22, 20)], arcs=[(310, 0.42, 1.08)],
+         title=('ليش مشروعك', 'يحتاج Website؟'), body=('ثلاث أسباب بسيطة،', 'وكلها لمصلحة شغلك.'), note=None),
+    *WHY,
+    dict(kind='browser', seed=124, blob=(540, 880, 430, 275, 2.1, 0.03), dip=(22, 380, 240), at=(540, 790, 300),
+         spray=[(334, 160, 0.22, 20)], arcs=[(312, 0.42, 1.08)],
+         title=('احنا نسويلك', f'الـ{NBSP}Website'),
+         body=('تصميم وبرمجة، من الفكرة للشاشة.', 'دزلنا رسالة ونبدي بمشروعك.'),
+         note=dict(text='على ذوقك', x=96, y=470, arrow=((176, 530), (196, 590), (222, 640)))),
+]
+PROMO_PAN = [4.0, 9.4, 14.8, 20.2]           # the camera moves to the next hill (1 s each)
+PROMO_ARRIVE = [0.0] + [t + 1.0 for t in PROMO_PAN]
+PROMO_END = 26.0                             # then 0.5 s to white and the logo sting
+
+
+def ramp(t, a, b):
+    return min(1.0, max(0.0, (t - a) / (b - a))) if b > a else float(t >= a)
+
+
+def ease_io(p):
+    return 4 * p ** 3 if p < 0.5 else 1 - (-2 * p + 2) ** 3 / 2
+
+
+def ease_out(p):
+    return 1 - (1 - p) ** 3
+
+
+def ease_back(p, c=1.7):
+    return 1 + (c + 1) * (p - 1) ** 3 + c * (p - 1) ** 2
+
+
+def smin(a, b, k):
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+    return b + (a - b) * h - k * h * (1.0 - h)
+
+
+def reveal_lines(paths, p):
+    """The first fraction p of a set of polylines, drawn one after another."""
+    if p >= 1.0:
+        return list(paths)
+    left, outp = p * sum(polylen(q) for q in paths), []
+    for q in paths:
+        r = truncate(q, left)
+        left -= polylen(q)
+        if r is not None and len(r) > 1:
+            outp.append(r)
+    return outp
+
+
+def promo_world():
+    """Three boil states of the whole landscape (river edges, hills, drawings, arrows), in post
+    pixels with scene i shifted by -PW * i; the reel shows them on twos, cycling (line boil)."""
+    x0w, x1w = -PW * (len(PROMO) - 1) - 120.0, PW + 120.0
+    xw = np.arange(x0w, x1w + 1, 2.0)
+    states = []
+    for v in range(3):
+        rng = np.random.default_rng(500 + v)
+        top = SEAM_TOP + 4.0 * smooth_noise(rng, xw - x0w, 150.0)
+        bot = SEAM_BOTTOM + 4.0 * smooth_noise(rng, xw - x0w, 150.0)
+        scenes = []
+        for i, cfg in enumerate(PROMO):
+            wx = -PW * i
+            amp, xc, wd = cfg['dip']
+            bot = bot + amp * np.exp(-((xw - xc - wx) / wd) ** 2)
+            cx, cy, rx, ry, n, rot = cfg['blob']
+            harm = make_harm(np.random.default_rng(cfg['seed']), 0.05, 0.0022)
+            br = np.random.default_rng(1000 * v + i)
+            harm = [(k, a * br.uniform(0.85, 1.15), p + br.normal(0, 0.1)) for k, a, p in harm]
+            dr = np.random.default_rng(10 * cfg['seed'] + v)
+            dcx, dcy, R = cfg['at']
+            lines, heavy, fills = why_drawing(cfg['kind'], dr, dcx + wx, dcy, R, moon=(190.0 + wx, 232.0))
+            nt = cfg['note']
+            arrow = pencil_arrow_parts(dr, *[(x + wx, y) for x, y in nt['arrow']]) if nt else []
+            scenes.append(dict(wx=wx, blob=(cx + wx, cy, rx, ry, n, rot, harm), lines=lines, heavy=heavy,
+                               fills=fills, arrow=arrow))
+        states.append(dict(xw=xw, top=top, bot=bot, scenes=scenes))
+    return states
+
+
+def promo_times(i, sc):
+    """When each part of scene i appears."""
+    ta = PROMO_ARRIVE[i]
+    if i == 0:   # the intro: the river flows in, the hill rises, then the question mark
+        txt, d0 = [0.35, 0.5, 0.95, 1.1], 1.3
+    else:
+        txt, d0 = [ta + 0.05, ta + 0.17, ta + 0.55, ta + 0.7], ta + 0.35
+    total = sum(polylen(q) for q in sc['lines'])
+    L = (d0, d0 + (min(1.6, max(1.0, total / 2600.0)) if sc['lines'] else 0.0))
+    H = (L[1] - 0.1 if sc['lines'] else d0, (L[1] - 0.1 if sc['lines'] else d0) + (0.6 if sc['heavy'] else 0.0))
+    F0 = H[1] if sc['heavy'] else L[1]
+    stagger = min(0.06, 0.5 / max(1, len(sc['fills'])))
+    A0 = F0 + 0.1
+    return dict(txt=txt, L=L, H=H, F0=F0, stagger=stagger, A=(A0, A0 + 0.45), note=(A0 + 0.15, A0 + 0.75),
+                marks=(1.3, 1.8) if i == 0 else (-1.0, -0.5))
+
+
+def promo_frame(f, states):
+    t = f / FPS
+    st = states[(f // 2) % 3]
+    camx = -PW * sum(ease_io(ramp(t, t0, t0 + 1.0)) for t0 in PROMO_PAN)
+    # the river (and the hills fused on it) in the camera window
+    hw = PW / 2 / PZ + 40.0
+    xs = np.arange(camx + PW / 2 - hw, camx + PW / 2 + hw + 1.0, 2.0)
+    ys = np.arange(540.0, 1241.0, 2.0)
+    X, Y = np.meshgrid(xs, ys)
+    top, bot = np.interp(xs, st['xw'], st['top'])[None, :], np.interp(xs, st['xw'], st['bot'])[None, :]
+    d = np.maximum(top - Y, Y - bot)
+    if t < 1.2:   # the intro: the river flows in from the right edge, its middle leading
+        front = 1160.0 - 1300.0 * ease_io(ramp(t, 0.1, 1.15))
+        mid, half = (top + bot) / 2, (bot - top) / 2
+        d = -smin(-d, -(front + 60.0 * ((Y - mid) / half) ** 2 - X), 30.0)
+    hills = []
+    for i, sc in enumerate(st['scenes']):
+        s = ease_back(ramp(t, 0.7, 1.3)) if i == 0 else 1.0
+        if s < 0.03 or abs(sc['wx'] - camx) > PW + 200:
+            continue
+        cx, cy, rx, ry, n, rot, harm = sc['blob']
+        blob = Blob(cx, cy, rx * s, ry * s, n, rot, harm)
+        c, sn = math.cos(rot), math.sin(rot)
+        dx, dy = X - cx, Y - cy
+        u, w = c * dx + sn * dy, -sn * dx + c * dy
+        d = smin(d, np.hypot(u, w) - blob.radius(np.arctan2(w, u)), 85.0)
+        hills.append((i, blob))
+    outline = ' '.join(path_d(lp, True) for lp in outlines(d, xs[0], ys[0], 2.0))
+
+    def paper(x, y):
+        ii = np.clip(np.round((np.asarray(x) - xs[0]) / 2.0).astype(int), 0, len(xs) - 1)
+        jj = np.clip(np.round((np.asarray(y) - ys[0]) / 2.0).astype(int), 0, len(ys) - 1)
+        out_of = (np.asarray(x) < xs[0]) | (np.asarray(x) > xs[-1])
+        return (d[jj, ii] > 4.0) & ~out_of
+    # the drawings, as far as they are drawn
+    lines, heavy, fills, pencil, notes, texts = [], [], [], '', '', ''
+    for i, sc in enumerate(st['scenes']):
+        if abs(sc['wx'] - camx) > PW + 60:
+            continue
+        cfg, tm = PROMO[i], promo_times(i, states[0]['scenes'][i])
+        lines += reveal_lines(sc['lines'], ease_io(ramp(t, *tm['L'])))
+        heavy += reveal_lines(sc['heavy'], ease_io(ramp(t, *tm['H'])))
+        for k, q in enumerate(sc['fills']):
+            a = tm['F0'] + k * tm['stagger']
+            g = ease_back(ramp(t, a, a + 0.3))
+            if g > 0.02:
+                c = q.mean(0)
+                fills.append(c + (q - c) * g)
+        if sc['arrow']:
+            pa = ease_io(ramp(t, *tm['A']))
+            parts = reveal_lines(sc['arrow'][:1], pa)
+            if pa >= 1.0:
+                hg = ease_out(ramp(t, tm['A'][1], tm['A'][1] + 0.15))
+                parts += [h[:1] + (h - h[:1]) * hg for h in sc['arrow'][1:]] if hg > 0 else []
+            pencil += pencil_svg(parts)
+            nt, pn = cfg['note'], ease_out(ramp(t, *tm['note']))
+            if pn > 0:
+                nx, ny = PZ * (nt['x'] + sc['wx'] - camx - PW / 2) + PW / 2, PZ * (nt['y'] - PYC) + PYS - 8
+                notes += (f'<div class="abs note" style="left:{nx:.1f}px;top:{ny:.1f}px;'
+                          f'clip-path:inset(0 0 0 {100 * (1 - pn):.1f}%)">{nt["text"]}</div>')
+        # spray and pencil arcs on the white around the hill
+        hb = next((b for j, b in hills if j == i), None)
+        if hb is not None:
+            sf, af = (ramp(t, *tm['marks']), ramp(t, tm['marks'][0] + 0.1, tm['marks'][1] + 0.1))
+            mr = np.random.default_rng(7 * cfg['seed'] + (f // 2) % 3)
+            for deg, cnt, spread, dist in cfg['spray']:
+                dots = spray(mr, hb, math.radians(deg), cnt, spread, dist)
+                keep = np.random.default_rng(cfg['seed']).random(len(dots)) < sf
+                pencil += dots_svg([p for p, kp in zip(dots, keep) if kp and paper(p[0], p[1])], BLACK)
+            for deg, span, mult in cfg['arcs']:
+                a = pencil_arc(mr, hb, math.radians(deg), span, mult)
+                ok = np.r_[False, paper(a[:, 0], a[:, 1]), False].astype(int)
+                s0, s1 = np.nonzero(np.diff(ok) == 1)[0], np.nonzero(np.diff(ok) == -1)[0]
+                if len(s0) and af > 0:
+                    j = int(np.argmax(s1 - s0))
+                    a = truncate(a[s0[j]:s1[j]], polylen(a[s0[j]:s1[j]]) * af)
+                    if a is not None and len(a) > 1:
+                        pencil += (f'<path d="{path_d(a)}" fill="none" stroke="{BLACK}" stroke-width="2.6" '
+                                   f'stroke-linecap="round"/>')
+        # the scene's text: in on arrival, out with the camera
+        lines_txt = [(cfg['title'][0], 't1', BLACK), (cfg['title'][1], 't1', RED)] + [(b, 'bd', BLACK) for b in cfg['body']]
+        rows = ''
+        for (txt, cls, col), a in zip(lines_txt, tm['txt']):
+            p = ease_out(ramp(t, a, a + 0.6))
+            rows += (f'<div class="{cls}" style="color:{col};opacity:{p:.3f};'
+                     f'transform:translateY({34 * (1 - p):.1f}px)">{txt}</div>')
+        texts += (f'<div class="abs blk" style="right:92px;top:{PTOP}px;'
+                  f'transform:translateX({PZ * (sc["wx"] - camx):.1f}px)">{rows}</div>')
+    inner = (f'<g transform="translate({PW / 2:g} {PYS:g}) scale({PZ:g}) translate({-camx - PW / 2:.2f} {-PYC:g})">'
+             + river_svg(outline, why_ink(BLACK, lines, heavy, fills), why_ink(WHITE, lines, heavy, fills), 'p',
+                         (round(camx) - 80, -400, round(camx) + PW + 80, 1800))
+             + pencil + '</g>')
+    fade = ramp(t, PROMO_END, PROMO_END + 0.5)
+    cover = f'<div class="abs" style="inset:0;background:{WHITE};opacity:{fade:.3f}"></div>' if fade > 0 else ''
+    css = ('b{font-weight:600} .blk{text-align:right;white-space:nowrap}'
+           ".t1{font:700 116px/1.06 'Readex Pro';letter-spacing:-1px}"
+           ".bd{font:400 44px/1.45 'Readex Pro'} .t1+.bd{margin-top:22px}"
+           f".note{{white-space:nowrap;padding:8px 0;font:700 36px/1.3 'Playpen Sans Arabic';color:{BLACK}}}")
+    return page(PW, PH, svg_layer(PW, PH, f'<rect width="{PW}" height="{PH}" fill="{WHITE}"/>' + inner)
+                + texts + notes + cover, css=css, bg=WHITE)
+
+
+def build_promo(frames=None):
+    """motion/kadash-why-website-reel.mp4: the reel, then the logo sting, no sound."""
+    states = promo_world()
+    n = int(round((PROMO_END + 0.5) * FPS))
+    jobs = []
+    for f in (frames if frames is not None else range(n)):
+        src = work('promo', f'p_{f:04d}.html')
+        write(src, promo_frame(f, states))
+        jobs.append(dict(src=src, out=work('promo', f'p_{f:04d}.png'), w=PW, h=PH, bg=True))
+    raster(jobs)
+    if frames is not None:
+        return
+    sting = out('motion', 'kadash-logo-sting-9x16.mp4')
+    if not os.path.exists(sting):
+        build_motion()
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', work('promo', 'p_%04d.png'),
+                    '-i', sting, '-filter_complex',
+                    '[0:v]format=yuv420p,setsar=1[a];[1:v]fps=24,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1:a=0[v]',
+                    '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high',
+                    '-tag:v', 'avc1', '-movflags', '+faststart', out('motion', 'kadash-why-website-reel.mp4')],
+                   check=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1382,14 +1651,15 @@ def main():
     ap.add_argument('--cache', required=True)
     ap.add_argument('--frames', required=True)
     ap.add_argument('--work', default=None)
-    ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,launch,why,motion,guide')
+    ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,launch,why,motion,promo,'
+                                      'guide')
     A = ap.parse_args()
     tmp = None
     if not A.work:
         tmp = A.work = tempfile.mkdtemp(prefix='kadash-')
     steps = A.only.split(',')
     for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'launch', 'why', 'motion',
-                 'guide'):
+                 'promo', 'guide'):
         if name in steps:
             if name == 'templates' and not os.path.exists(work('photos', 'riso-06.png')):
                 build_drawings()

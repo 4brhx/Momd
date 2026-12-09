@@ -13,7 +13,7 @@
 | `print/` | الكارت الشخصي (وجه وظهر) وموك أب الكارت والستيكرات. |
 | `mockups/` | لوحة الهوية وشكل البروفايل. |
 | `posts/` | بوستات الإطلاق الثلاث (1080×1350) اللي تنربط ببعض بالبروفايل، ومعاينة الشبكة. انشر 1 ثم 2 ثم 3. وبوستات «ليش مشروعك يحتاج Website؟» الثلاث (`why-website-*`)، هم ينربطن ببعض، مع الكابشنات ومعاينة البروفايل: انشر ٣ ثم ٢ ثم ١. |
-| `motion/` | الشعار المتحرك مع الصوت (9:16 و1:1). |
+| `motion/` | الشعار المتحرك مع الصوت (9:16 و1:1). وريل «ليش مشروعك يحتاج Website؟» (`kadash-why-website-reel.mp4`، 9:16، بدون صوت): موشن كتابة على نهر البوستات الأحمر، وبنهايته الشعار المتحرك. |
 
 ## الألوان
 
@@ -39,6 +39,6 @@ python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--onl
 - `FONT_DIR`: ملفات ReadexPro-400/600/700.ttf وPlaypenSansArabic-700.ttf من Google Fonts.
 - `REEL_CACHE`: كاش الريل (`../reel/make_reel.py --cache`).
 - `REEL_FRAMES`: فريمات الريل (`u_000.png` ...) لشكل البروفايل.
-- `--only`: خطوات معينة بس، من `logos,drawings,icons,templates,print,profile,board,launch,why,motion,guide`. خطوة `guide` تطلّع الـPDF من الملفات اللي تطلع بالخطوات قبلها.
+- `--only`: خطوات معينة بس، من `logos,drawings,icons,templates,print,profile,board,launch,why,motion,promo,guide`. خطوة `guide` تطلّع الـPDF من الملفات اللي تطلع بالخطوات قبلها.
 
 يحتاج numpy وscipy وPillow، وnode مع playwright (`raster.js`)، وffmpeg.

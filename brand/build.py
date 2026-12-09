@@ -1152,15 +1152,30 @@ def build_promo(frames=None):
 # frame for the offer and shrinks into the logo sting. 90 bpm (one beat = 16 frames);
 # the morphs fall on the chord changes.
 SW, SH = PW, PH
-STORY_END = 28.0                              # then the logo sting (3 s, with its own sound)
+STORY_END = 28.0                              # (script time) then the logo sting (3 s, with its own sound)
+STORY_CUT = (6.5, 6.5 - 4 * 2 / 3)           # the opening (script 0-6.5 s) plays in 3.83 s, the rest 4 beats earlier
+
+
+def story_script(t):
+    """Real time (s) -> script time (the times written below)."""
+    a, b = STORY_CUT
+    return t * a / b if t < b else t + a - b
+
+
+def story_real(s):
+    a, b = STORY_CUT
+    return s * b / a if s < a else s - (a - b)
+
+
+STORY_LEN = story_real(STORY_END)
 SHAPES = dict(dot=(540, 1090, 0, 0, 2.4, -0.02), shop=(540, 1090, 440, 330, 2.4, -0.02),
               phone=(540, 1080, 255, 420, 3.6, 0.0), list=(540, 1090, 430, 310, 3.0, 0.02),
               badge=(540, 1060, 330, 330, 2.05, 0.0), full=(540, 960, 1500, 1500, 2.0, 0.0),
               end=(545, 965, 0, 0, 2.0, 0.0))
-MORPHS = [(0.25, 0.95, 'dot', 'shop'), (6.5, 7.2, 'shop', 'phone'), (11.9, 12.6, 'phone', 'list'),
+MORPHS = [(0.0, 0.7, 'dot', 'shop'), (6.5, 7.2, 'shop', 'phone'), (11.9, 12.6, 'phone', 'list'),
           (17.2, 17.9, 'list', 'badge'), (22.5, 23.3, 'badge', 'full'), (27.3, 28.0, 'full', 'end')]
 STORY_TEXT = [   # [(text, h = headline / b = body, colour, in)], out, top
-    ([('محلك يسدّ', 'h', BLACK, 1.0), ('بالليل…', 'h', RED, 1.35)], 6.15, 330),
+    ([('محلك يسدّ', 'h', BLACK, 0.15), ('بالليل…', 'h', RED, 0.45)], 6.15, 330),
     ([(f'بس الـ{NBSP}Website', 'h', BLACK, 7.05), ('ما يسدّ أبد', 'h', RED, 7.35),
       ('الزبون يطلب حتى وانت نايم.', 'b', BLACK, 7.85)], 11.55, 330),
     ([(f'يدوّرون بـ{NBSP}Google', 'h', BLACK, 12.45), ('ويوصلولك انت', 'h', RED, 12.75),
@@ -1243,7 +1258,7 @@ def pop(q, g, dy=0.0):
 
 
 def story_frame(f, states):
-    t = f / FPS
+    t = story_script(f / FPS)
     st = states[(f // 2) % 3]
     D = st['parts']
     blob = story_blob(t, st['harm'])
@@ -1259,8 +1274,8 @@ def story_frame(f, states):
         return ease_back(ramp(t, a, a + dur)) * (1.0 - ease_io(ramp(t, out, out + 0.3)))
     # 1. shop
     if t < 6.7:
-        ink(reveal_lines(D['display'], shown(2.5, 2.9, 6.15)),
-            fills=[pop(q, g) for k, q in enumerate(D['display_f']) if (g := popped(2.9 + 0.12 * k, 6.15)) > 0.02])
+        ink(reveal_lines(D['display'], shown(2.0, 2.4, 6.15)),
+            fills=[pop(q, g) for k, q in enumerate(D['display_f']) if (g := popped(2.4 + 0.12 * k, 6.15)) > 0.02])
         p = ease_io(ramp(t, *SHUTTER))
         if p > 0:
             bottom = 962 + p * (1298 - 962)
@@ -1270,7 +1285,7 @@ def story_frame(f, states):
             ys = [bottom - 28 * k for k in range(len(D['slats'])) if bottom - 28 * k > 978]
             sl = [q + np.array([0.0, y]) for q, y in zip(D['slats'], ys)]
             ink(reveal_lines(sl[1:], e), reveal_lines(sl[:1], e))
-        ink(reveal_lines(D['shop'], shown(1.3, 2.9, 6.15)))
+        ink(reveal_lines(D['shop'], shown(0.6, 2.4, 6.15)))
     if 5.0 < t < 12.0:
         ink(fills=[pop(q, g) for k, q in enumerate(D['moon']) if (g := popped(5.1 + 0.25 * k, 11.55)) > 0.02])
     # 2. phone
@@ -1327,7 +1342,7 @@ def story_frame(f, states):
                   f'<clipPath id="out"><path d="M-10 -10H{SW + 10}V{SH + 10}H-10Z {outline}" clip-rule="evenodd"/>'
                   f'</clipPath></defs><path d="{outline}" fill="{RED}"/>'
                   f'<g clip-path="url(#out)">{render(BLACK, False)}</g><g clip-path="url(#in)">{render(WHITE, True)}</g>')
-        sf = ramp(t, 0.8, 1.4) * (1.0 - ramp(t, 22.5, 22.8))
+        sf = ramp(t, 0.5, 1.1) * (1.0 - ramp(t, 22.5, 22.8))
         if sf > 0:
             mr = np.random.default_rng(77)
             dots = spray(mr, blob, math.radians(205), 220, 0.30, 24) + spray(mr, blob, math.radians(25), 140, 0.22, 18)
@@ -1335,7 +1350,7 @@ def story_frame(f, states):
             inner += dots_svg([p for p, k in zip(dots, keep) if k], BLACK)
             for th0, span, m in ((math.radians(215), 1.05, 1.09), (math.radians(-10), 0.75, 1.06)):
                 a = pencil_arc(mr, blob, th0, span, m)
-                a = truncate(a, polylen(a) * ramp(t, 1.0, 1.6) * (1.0 - ramp(t, 22.5, 22.8)))
+                a = truncate(a, polylen(a) * ramp(t, 0.7, 1.3) * (1.0 - ramp(t, 22.5, 22.8)))
                 if a is not None and len(a) > 1:
                     inner += (f'<path d="{path_d(a)}" fill="none" stroke="{BLACK}" stroke-width="2.6" '
                               f'stroke-linecap="round"/>')
@@ -1369,7 +1384,8 @@ def story_audio(path):
     sys.path.insert(0, os.path.join(HERE, '..', 'reel'))
     import make_audio as au
     SR = au.SR
-    total = STORY_END + 3.0
+    R = story_real
+    total = STORY_LEN + 3.0
     N = int((total + 3.0) * SR)
     mus, mwet, fx, fwet = au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N)
     rng = np.random.default_rng(31)
@@ -1446,58 +1462,60 @@ def story_audio(path):
               (12.0, 17.33, 42, [57, 62, 64, 66], [69, 76, 74, 78]),     # D/F#
               (17.33, 20.0, 45, [57, 62, 64], [69, 76, 74, 71]),         # Asus4
               (20.0, 22.67, 45, [57, 61, 64], [69, 76, 73, 71]),         # A
-              (22.67, total, 38, [54, 57, 61, 64], [74, 81, 78, 76])]    # Dmaj9
-    for t0, t1, bm, pm, arp in chords:
-        p_ = pad(pm, t1 - t0, 1.6 if t0 == 0 else 0.9)
+              (22.67, STORY_END + 3.0, 38, [54, 57, 61, 64], [74, 81, 78, 76])]    # Dmaj9
+    for c0, c1, bm, pm, arp in chords:          # (script times)
+        t0, t1 = R(c0), R(c1)
+        p_ = pad(pm, t1 - t0, 0.5 if t0 == 0 else 0.9)
         mus.add(p_, t0, 0.16)
         mwet.add(p_, t0, 0.10)
         mus.add(sub(bm, t1 - t0), t0, 0.10)
         k = 0
-        bt = max(t0, 2 * beat)
-        while bt < min(t1, 27.3) - 0.01:
-            nt = arp[k % 4] + (12 if t0 >= 22.67 and k % 8 == 7 else 0)
+        bt = t0
+        while bt < min(t1, R(27.3)) - 0.01:
+            nt = arp[k % 4] + (12 if c0 >= 22.67 and k % 8 == 7 else 0)
             ky = key(nt)
             g = 0.11 if k % 4 == 0 else 0.075
-            if t0 >= 22.67:
+            if c0 >= 22.67:
                 g *= 1.25
             mus.add(ky, bt, g, -0.25 + 0.5 * (k % 2))
             mwet.add(ky, bt, g * 0.8)
-            if t0 >= 22.67 and k % 2 == 1:              # the offer: a soft eighth-note answer
+            if c0 >= 22.67 and k % 2 == 1:              # the offer: a soft eighth-note answer
                 ky2 = key(arp[(k + 2) % 4] + 12, 1.6)
                 mus.add(ky2, bt + beat / 2, 0.04, 0.3)
                 mwet.add(ky2, bt + beat / 2, 0.05)
             k += 1
             bt += beat
     # effects on the story's events
-    fx.add(bloop(), MORPHS[0][0], 0.32)
+    fx.add(bloop(), R(MORPHS[0][0]), 0.32)
     for t0, t1, a, b_ in MORPHS[1:4]:
+        t0, t1 = R(t0), R(t1)
         fx.add(swish(t1 - t0 + 0.2, 500, 1800), t0 - 0.05, 0.07, 0.15)
         fx.add(bloop(260, 120, 0.3), t1 - 0.12, 0.12)
-    for t0, t1 in ((1.3, 2.9), (2.5, 2.9), (7.2, 8.2), (12.6, 13.8), (18.0, 19.1), (19.0, 19.5), (24.4, 25.6)):
-        pencil(t0, t1)
-    s0, s1 = SHUTTER                                  # the shutter rolling down, then the thud
+    for t0, t1 in ((0.6, 2.4), (2.0, 2.4), (7.2, 8.2), (12.6, 13.8), (18.0, 19.1), (19.0, 19.5), (24.4, 25.6)):
+        pencil(R(t0), R(t1))
+    s0, s1 = R(SHUTTER[0]), R(SHUTTER[1])                                  # the shutter rolling down, then the thud
     for c in np.arange(s0, s1, 0.05):
         fx.add(au.tek(0.05, 0.55), c + rng.uniform(-0.008, 0.008), 0.035 * (0.6 + 0.4 * math.sin(math.pi * (c - s0) / (s1 - s0))), 0.1)
     rum = au.bandpass(rng.standard_normal(int((s1 - s0) * SR)), 150, 900, 2)
     fx.add(rum * np.sin(np.linspace(0, np.pi, len(rum))) / (np.abs(rum).max() + 1e-9), s0, 0.05)
     fx.add(au.dum(0.4), s1 - 0.02, 0.14)
     for k, m in enumerate((90, 93, 97)):              # moon and stars
-        bell(m, 5.1 + 0.25 * k, 0.045 - 0.006 * k, -0.4 + 0.2 * k)
-    for k, c in enumerate(CARDS):                     # new orders: a soft two-note ding
+        bell(m, R(5.1 + 0.25 * k), 0.045 - 0.006 * k, -0.4 + 0.2 * k)
+    for k, c in enumerate(map(R, CARDS)):             # new orders: a soft two-note ding
         fx.add(bloop(620, 300, 0.2), c, 0.06)
         bell(83, c + 0.05, 0.085, -0.3 + 0.3 * k)
         bell(88, c + 0.17, 0.07, -0.3 + 0.3 * k)
-    fx.add(swish(0.9, 400, 1400), LENS[0][0], 0.06, 0.4)  # the magnifier glides in, moves on, leaves
-    fx.add(swish(0.7, 500, 1200), LENS[2][0], 0.045)
-    fx.add(swish(0.55, 1200, 400), LENS[4][0], 0.045, 0.4)
+    fx.add(swish(0.9, 400, 1400), R(LENS[0][0]), 0.06, 0.4)  # the magnifier glides in, moves on, leaves
+    fx.add(swish(0.7, 500, 1200), R(LENS[2][0]), 0.045)
+    fx.add(swish(0.55, 1200, 400), R(LENS[4][0]), 0.045, 0.4)
     for k, m in enumerate((81, 86, 90)):              # found
-        bell(m, FOUND + 0.15 * k, 0.11 - 0.02 * k, -0.2 + 0.2 * k)
+        bell(m, R(FOUND + 0.15 * k), 0.11 - 0.02 * k, -0.2 + 0.2 * k)
     for k, m in enumerate((81, 83, 85, 88, 93)):      # five rating diamonds
-        bell(m, RATING[k], 0.07, -0.4 + 0.2 * k, 1.8)
-    t0, t1 = MORPHS[4][:2]                            # the red floods the frame
+        bell(m, R(RATING[k]), 0.07, -0.4 + 0.2 * k, 1.8)
+    t0, t1 = map(R, MORPHS[4][:2])                    # the red floods the frame
     fx.add(au.whoosh(t1 - t0, 250, 2600, rise=True), t0, 0.11)
     fx.add(au.kick(0.9, 90, 36), t1 - 0.06, 0.22)
-    t0, t1 = MORPHS[5][:2]                            # and shrinks into the logo
+    t0, t1 = map(R, MORPHS[5][:2])                    # and shrinks into the logo
     fx.add(swish(t1 - t0 + 0.1, 2400, 300), t0, 0.08)
     irL, irR = au.reverb_ir(2.4, 0.75)
     from scipy import signal
@@ -1508,9 +1526,9 @@ def story_audio(path):
     mL, mR = mixdown(mus, mwet)
     eL, eR = mixdown(fx, fwet)
     t = np.arange(n) / SR                             # the music steps back for the sting and fades out
-    env = np.clip(1 - 0.45 * np.clip((t - STORY_END + 0.2) / 0.4, 0, 1), 0, 1) * \
+    env = np.clip(1 - 0.45 * np.clip((t - STORY_LEN + 0.2) / 0.4, 0, 1), 0, 1) * \
         np.clip(1 - np.clip((t - total + 1.6) / 1.6, 0, 1), 0, 1)
-    env *= np.clip(t / 0.6, 0, 1)
+    env *= np.clip(t / 0.15, 0, 1)
     x = np.stack([mL * env + eL, mR * env + eR], 1)
     x = au.highpass(x.T, 30, 2).T
     x = x / (np.abs(x).max() + 1e-9) * 0.72
@@ -1519,7 +1537,7 @@ def story_audio(path):
     import wave
     with wave.open(sw) as w:
         st_ = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32767.0
-    i0 = int(STORY_END * SR)
+    i0 = int(STORY_LEN * SR)
     m = min(len(st_), n - i0)
     x[i0:i0 + m] += 0.78 * st_[:m]
     x = np.tanh(x * 1.2) / np.tanh(1.2) * 0.9
@@ -1539,7 +1557,7 @@ def build_story(frames=None):
         harm = [(k, a * br.uniform(0.85, 1.15), p + br.normal(0, 0.1)) for k, a, p in harm]
         states.append(dict(harm=harm, parts=story_parts(v)))
     jobs = []
-    for f in (frames if frames is not None else range(int(round(STORY_END * FPS)))):
+    for f in (frames if frames is not None else range(int(round(STORY_LEN * FPS)))):
         src = work('story', f's_{f:04d}.html')
         write(src, story_frame(f, states))
         jobs.append(dict(src=src, out=work('story', f's_{f:04d}.png'), w=SW, h=SH, bg=True))
@@ -1559,7 +1577,7 @@ def story_mux():
                     '-i', sting, '-i', wav, '-filter_complex',
                     '[0:v]format=yuv420p,setsar=1[a];[1:v]fps=24,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1:a=0[v]',
                     '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high',
-                    '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{STORY_END + 3.0:g}',
+                    '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{STORY_LEN + 3.0:.3f}',
                     '-movflags', '+faststart', out('motion', 'kadash-why-website-story.mp4')], check=True)
 
 

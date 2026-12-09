@@ -2074,6 +2074,551 @@ def dm_mux():
                     '-movflags', '+faststart', out('motion', 'kadash-price-question-reel.mp4')], check=True)
 
 # ---------------------------------------------------------------------------
+# "من فكرة لموقع شغّال" ad (9:16, with sound, made to be promoted): a pencil sketches a site
+# (dashed: not built yet); the red fills the sketch into a phone and the site comes alive
+# (built lines are solid white on the red); the red becomes a marker that hops down the four
+# steps of the work on the beat; it holds the three things we make; it floods the frame for
+# the call to action (a paper plane: send us a message), then the logo sting. 100 bpm, the
+# beat grid starts at -0.2 s (one bar = 2.4 s), and the main events sit on it.
+ID_PHONE = (540, 1110, 270, 440, 3.6, 0.0)
+ID_STEP_X, ID_STEP_Y, ID_DOT_R = 710, [780, 990, 1200, 1410], 92.0
+ID_BAND = (540, 1140, 450, 340, 2.6, 0.0)
+ID_SKETCH = (-0.3, 1.9)                # the pencil (already drawing on the first frame)
+ID_FILL = (2.05, 2.65)                 # the red fills the sketch (the beat comes in at 2.2)
+ID_TAP, ID_TOAST = 3.4, 4.0            # a tap on the button, an order comes in
+ID_TO_STEPS = (5.2, 5.8)
+ID_STEPS = [5.8, 6.4, 7.0, 7.6]        # the marker lands on each step
+ID_TO_BAND = (8.5, 9.1)
+ID_ROWS = [9.4, 10.0, 10.6]
+ID_FLOOD = (11.2, 11.8)
+ID_PLANE = (12.2, 13.0)
+ID_SHRINK = (14.5, 15.2)
+ID_END = 15.2                          # then the logo sting
+ID_DASH = '10 22 16 20 8 24'           # the sketch's hand-uneven dashes at the video's line weight
+ID_TEXT = [  # [(text, class, colour, in)], out, top
+    ([('عندك', 'h', BLACK, -0.6), ('مشروع؟', 'h', RED, -0.45)], 1.95, 300),
+    ([('من الفكرة', 'h', BLACK, 2.3), (f'لـ{NBSP}Website شغّال', 'h', RED, 2.5)], 5.0, 300),
+    ([('ويّاك', 'h', BLACK, 5.35), ('خطوة بخطوة', 'h', RED, 5.55)], 8.35, 300),
+    ([('نسويلك', 'h', BLACK, 8.75), ('اللي يناسب شغلك', 'h', RED, 8.95)], 11.0, 300),
+    ([('دز رسالة', 'h', WHITE, 11.85), ('وابدي', 'h', WHITE, 12.05)], 14.2, 330),
+]
+ID_STEP_TXT = ['نسمع فكرتك', 'نصمم', 'نبني', 'نطلقه']
+ID_ROW_Y = [980, 1140, 1300]
+ID_ROW_TXT = ['موقع تعريفي', 'متجر إلكتروني', 'نظام إدارة']
+
+
+def idea_world(v):
+    """Everything drawn for boil state v."""
+    rng = np.random.default_rng(800 + v)
+
+    def hand(pts, closed=False, amp=0.9):
+        return wobble(np.asarray(pts, float), rng, amp, 90.0, step=2.0, closed=closed)
+
+    def loop(pts):                      # a closed shape as one open stroke, for the pencil
+        q = hand(pts, True)
+        return np.vstack([q, q[:1]])
+    W = {}
+    # 1. the sketch, in drawing order: (stroke, where) - 'out' strokes are the sketch only
+    # (the phone's outline, the image placeholder's cross, the logo's circle), 'both' get built
+    o = Blob(*ID_PHONE).outline(400)
+    W['sketch'] = [(loop(o), 'out'), (hand(seg(P(505, 712), P(575, 712))), 'both'),
+                   (loop(disc(700, 758, 21, 40)), 'out'), (hand(seg(P(440, 758), P(372, 758))), 'out'),
+                   (hand(seg(P(340, 800), P(740, 800))), 'both'), (loop(rrect(360, 840, 720, 1060, 22)), 'both'),
+                   (hand(seg(P(388, 864), P(692, 1036))), 'out'), (hand(seg(P(692, 864), P(388, 1036))), 'out'),
+                   (hand(seg(P(720, 1115), P(420, 1115))), 'both'), (hand(seg(P(720, 1165), P(520, 1165))), 'both'),
+                   (loop(rrect(520, 1225, 720, 1300, 37)), 'both')]
+    W['sketch'] += [(loop(rrect(x, 1350, x + 100, 1450, 16)), 'both') for x in (610, 490, 370)]
+    W['sketch'] += [(hand(seg(P(490, 1505), P(590, 1505))), 'both')]
+    lens = np.cumsum([polylen(q) for q, _ in W['sketch']])
+    W['label_at'] = lens[10] / lens[-1]           # the button (stroke 10) is drawn: its label shows
+    # what only the built site has, with the time each pops (as the red reaches it)
+    fills = [wobble(star_polygon(700, 758, 26.0), rng, 0.5, 50.0, closed=True, step=1.0)]
+    fills += [diamond(rng, x, 758, 8.0, 10.5) for x in (440, 408, 376)]
+    fills += [wobble(star_polygon(540, 950, 66.0), rng, 0.6, 60.0, closed=True, step=1.0)]
+    fills += [diamond(rng, x + 50, 1400, 13.0, 17.0) for x in (610, 490, 370)]
+    W['built'] = [(q, ID_FILL[0] + 0.1 + 0.42 * min(1.0, math.hypot((q.mean(0)[0] - 540) / 270, (q.mean(0)[1] - 1110) / 440)))
+                  for q in fills]
+    W['button'] = hand(rrect(520, 1225, 720, 1300, 37), True)
+    W['toast'] = hand(rrect(352, 790, 728, 872, 28), True)
+    W['toast_ck'] = hand(join(seg(P(666, 832), P(682, 848)), seg(P(682, 848), P(702, 816))))
+    W['cursor'] = wobble(np.array([[0, 0], [6, 62], [20, 46], [36, 74], [48, 68], [34, 40], [56, 38]], float),
+                         rng, 0.4, 40.0, closed=True, step=1.5)
+    # 2. the steps: an icon at each stop, dashed links between them
+    W['steps'] = []
+    for k, y in enumerate(ID_STEP_Y):
+        x = float(ID_STEP_X)
+        if k == 0:     # listening: a chat bubble with three dots
+            lines = [hand(chat_bubble(x - 44, y - 34, x + 40, y + 24, 'r', rng), True)]
+            fills = [disc(x - 22 + 20 * j, y - 5, 5.5, 14) for j in range(3)]
+        elif k == 1:   # designing: a pencil
+            a = math.radians(-50)
+            d, n = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+            tip = np.array([x - 30, y + 36])
+
+            def at(u, w):
+                return tip + u * d + w * n
+            lines = [loop(np.array([at(0, 0), at(26, -12), at(92, -12), at(92, 12), at(26, 12)])),
+                     hand(np.array([at(78, -12), at(78, 12)]))]
+            fills = [np.array([at(0, 0), at(10, -4.6), at(10, 4.6)])]
+        elif k == 2:   # building: </>
+            lines = [hand(join(seg(P(x - 18, y - 28), P(x - 44, y)), seg(P(x - 44, y), P(x - 18, y + 28)))),
+                     hand(join(seg(P(x + 18, y - 28), P(x + 44, y)), seg(P(x + 44, y), P(x + 18, y + 28)))),
+                     hand(seg(P(x + 9, y - 34), P(x - 9, y + 34)))]
+            fills = []
+        else:          # launching: the brand star
+            lines = []
+            fills = [wobble(star_polygon(x, y, 46.0), rng, 0.6, 50.0, closed=True, step=1.0)]
+        link = hand(seg(P(x, y + 62), P(x, ID_STEP_Y[k + 1] - 62))) if k < 3 else None
+        W['steps'].append(dict(lines=lines, fills=fills, link=link))
+    W['burst'] = [diamond(rng, 0, 0, 9.0, 12.0) for _ in range(8)]
+    # 3. the three things we make
+    W['rows'] = []
+    for k, y in enumerate(ID_ROW_Y):
+        ix, iy = 780.0, float(y)
+        if k == 0:     # a site
+            lines = [loop(rrect(ix - 48, iy - 38, ix + 48, iy + 38, 10)), hand(seg(P(ix - 48, iy - 14), P(ix + 48, iy - 14))),
+                     hand(seg(P(ix + 26, iy + 12), P(ix - 22, iy + 12)))]
+            fills = [diamond(rng, ix + 32 - 14 * j, iy - 26, 4.0, 5.0) for j in range(2)]
+        elif k == 1:   # a shopping bag
+            lines = [loop(np.array([[ix - 36, iy - 18], [ix + 36, iy - 18], [ix + 44, iy + 40], [ix - 44, iy + 40]])),
+                     hand(arc(P(ix, iy - 18), 19, 22, math.pi, 2 * math.pi, 30))]
+            fills = [disc(ix, iy + 12, 6.0, 14)]
+        else:          # a system: a chart that climbs to the star
+            lines = [hand(seg(P(ix - 32, iy + 40), P(ix - 32, iy + 12))), hand(seg(P(ix, iy + 40), P(ix, iy - 6))),
+                     hand(seg(P(ix + 32, iy + 40), P(ix + 32, iy - 22)))]
+            fills = [wobble(star_polygon(ix + 32, iy - 44, 15.0), rng, 0.4, 40.0, closed=True, step=1.0)]
+        W['rows'].append(dict(lines=lines, fills=fills))
+    # 4. the paper plane (nose along +x) and the note's underline
+    W['plane'] = loop(np.array([[118, 0], [-102, -88], [-50, 0], [-102, 88]], float))
+    W['fold'] = hand(seg(P(-50, 0), P(34, 0)))
+    W['under'] = hand(seg(P(340, 1362), P(740, 1358)))
+    return W
+
+
+def idea_bez(s):
+    """The plane's flight: a cubic from below the frame's left edge to its centre."""
+    p0, p1, p2, p3 = (np.array(p, float) for p in ((-170, 1180), (150, 1330), (330, 1110), (540, 1010)))
+    pt = (1 - s) ** 3 * p0 + 3 * (1 - s) ** 2 * s * p1 + 3 * (1 - s) * s ** 2 * p2 + s ** 3 * p3
+    d = 3 * (1 - s) ** 2 * (p1 - p0) + 6 * (1 - s) * s * (p2 - p1) + 3 * s ** 2 * (p3 - p2)
+    return pt, math.atan2(d[1], d[0])
+
+
+def idea_blob(t, harm):
+    dot = [(ID_STEP_X, y, ID_DOT_R, ID_DOT_R, 2.0, 0.0) for y in ID_STEP_Y]
+    if t < ID_FILL[0]:
+        return None
+    if t < ID_TO_STEPS[0]:
+        s_ = ease_back(ramp(t, *ID_FILL), 1.3)
+        cx, cy, rx, ry, n, rot = ID_PHONE
+        return Blob(cx, cy, rx * s_, ry * s_, n, rot, harm) if s_ > 0.01 else None
+    if t < ID_STEPS[0]:
+        a, b, p = ID_PHONE, dot[0], ease_io(ramp(t, *ID_TO_STEPS))
+    elif t < ID_TO_BAND[0]:
+        k = max([0] + [j for j in range(1, 4) if t >= ID_STEPS[j] - 0.3])   # the step it is on, or hopping to
+        if t >= ID_STEPS[k]:                           # landed: a small squash
+            a = b = dot[k]
+            p, sq = 0.0, -0.5 * math.sin(math.pi * ramp(t, ID_STEPS[k], ID_STEPS[k] + 0.16))
+        else:                                          # hopping: stretched along the way
+            a, b, p = dot[k - 1], dot[k], ease_io(ramp(t, ID_STEPS[k] - 0.3, ID_STEPS[k]))
+            sq = math.sin(math.pi * p)
+        cx, cy, rx, ry, n, rot = np.array(a, float) + (np.array(b, float) - np.array(a, float)) * p
+        return Blob(cx, cy, rx * (1 - 0.12 * sq), ry * (1 + 0.24 * sq), n, rot, harm)
+    elif t < ID_FLOOD[0]:
+        a, b, p = dot[3], ID_BAND, ease_io(ramp(t, *ID_TO_BAND))
+    elif t < ID_SHRINK[0]:
+        a, b, p = ID_BAND, DM_FULL, ease_io(ramp(t, *ID_FLOOD))
+    else:
+        a, b, p = DM_FULL, DM_END_SHAPE, ease_io(ramp(t, *ID_SHRINK))
+    cx, cy, rx, ry, n, rot = np.array(a, float) + (np.array(b, float) - np.array(a, float)) * p
+    return Blob(cx, cy, rx, ry, n, rot, harm) if rx > 2 else None
+
+
+def idea_reveal(strokes, p):
+    """The first fraction p of [(stroke, tag)], drawn one after another: [(stroke so far, tag)]."""
+    total = sum(polylen(q) for q, _ in strokes)
+    left, outp = p * total, []
+    for q, tag in strokes:
+        r = q if p >= 1.0 else truncate(q, left)
+        left -= polylen(q)
+        if r is not None and len(r) > 1:
+            outp.append((r, tag))
+    return outp
+
+
+def idea_frame(f, states):
+    t = f / FPS
+    st = states[(f // 2) % 3]
+    W = st['world']
+    blob = idea_blob(t, st['harm'])
+    items = []     # ('l', points, width, dash, where, opacity) / ('f', points, where) / ('s', fn(color, inside), where)
+
+    def line(q, w=8.0, where='both', dash=None, op=1.0):
+        """dash: None (solid), 'out' (dashed outside the red: the unbuilt sketch), 'all', 'dots'."""
+        items.append(('l', q, w, dash, where, op))
+
+    def fill(q, where='both'):
+        items.append(('f', q, where))
+    # 1. the sketch, then the site it becomes; it rubs out before the red moves on
+    site_out = ease_io(ramp(t, 5.0, 5.3))
+    if t < ID_TO_STEPS[0] + 0.2:
+        p = ramp(t, *ID_SKETCH)
+        drawn = idea_reveal(W['sketch'], 1.0 - site_out if site_out > 0 else p)
+        frame_op = 1.0 - ease_io(ramp(t, 2.45, 2.8))         # the phone's pencil outline gives way to the red
+        for i, (q, tag) in enumerate(drawn):
+            if i == 0:
+                line(q, 8.0, 'out', 'all', frame_op)
+            else:
+                line(q, 8.0, tag, 'out' if tag == 'both' else 'all')
+        for q, t0 in W['built']:
+            g = ease_back(ramp(t, t0, t0 + 0.25), 2.0) * (1 - site_out)
+            if g > 0.02:
+                fill(pop(q, g), 'in')
+        # the button's label, a tap, the order coming in
+        pressed = ease_back(ramp(t, ID_TAP, ID_TAP + 0.2), 2.0) * (1 - site_out)
+        if pressed > 0.02:
+            fill(pop(W['button'], pressed), 'in')
+        if p >= W['label_at'] and site_out < 0.99:
+            def label(color, inside, o=1 - site_out):
+                c = RED if inside and t >= ID_TAP + 0.08 else color
+                return (f'<text x="620" y="1275" fill="{c}" opacity="{o:.3f}" text-anchor="middle" font-family="Readex Pro" '
+                        f'font-weight="700" font-size="34">اطلب</text>')
+            items.append(('s', label, 'both'))
+        rp = ramp(t, ID_TAP, ID_TAP + 0.45)
+        if 0 < rp < 1:
+            ring = disc(620, 1262, 30 + 110 * ease_out(rp), 60)
+            line(np.vstack([ring, ring[:1]]), 6.0 * (1 - rp) + 1, 'in', None, 1 - rp)
+        ty = -210 * (1 - ease_out(ramp(t, ID_TOAST, ID_TOAST + 0.3))) - 210 * ease_io(ramp(t, 4.85, 5.1))
+        if t > ID_TOAST and ty > -209:                      # slides down out of the phone's top
+            off = np.array([0.0, ty])
+
+            def toast(color, inside, off=off):
+                if not inside:
+                    return ''
+                return (f'<path d="{path_d(W["toast"] + off, True)}" fill="{WHITE}"/>'
+                        f'<path d="{path_d(W["toast_ck"] + off)}" fill="none" stroke="{RED}" stroke-width="9" '
+                        f'stroke-linecap="round" stroke-linejoin="round"/>'
+                        f'<text x="650" y="{844 + ty:.1f}" fill="{RED}" text-anchor="start" direction="rtl" '
+                        f'font-family="Readex Pro" font-weight="600" font-size="34">وصلك طلب جديد</text>')
+            items.append(('s', toast, 'in'))
+        # the cursor: in from the bottom right, clicks, leaves
+        cp = ease_io(ramp(t, 2.95, ID_TAP - 0.02))
+        lv = ease_io(ramp(t, 3.85, 4.35))
+        if cp > 0 and lv < 1:
+            x = 960 + (606 - 960) * cp + 420 * lv
+            y = 1700 + (1250 - 1700) * cp + 380 * lv
+            sc = 1.0 - 0.15 * math.sin(math.pi * ramp(t, ID_TAP - 0.04, ID_TAP + 0.14))
+            q = W['cursor'] * sc + np.array([x, y])
+
+            def cursor(color, inside, q=q):
+                edge = RED if inside else WHITE
+                return (f'<path d="{path_d(q, True)}" fill="{color}" stroke="{edge}" stroke-width="5" '
+                        f'stroke-linejoin="round"/>')
+            items.append(('s', cursor, 'both'))
+    # 2. the steps
+    texts = ''
+    if ID_TO_STEPS[1] - 0.4 < t < ID_TO_BAND[1]:
+        gone = ease_io(ramp(t, 8.3, 8.6))
+        for k, S in enumerate(W['steps']):
+            t0 = ID_STEPS[k]
+            p = min(ease_out(ramp(t, t0 - 0.32, t0 + 0.02)), 1 - gone)
+            for q in reveal_lines(S['lines'], p):
+                line(q, 8.0)
+            for q in S['fills']:
+                g = ease_back(ramp(t, t0 - 0.2, t0 + 0.08), 2.0) * (1 - gone)
+                if g > 0.02:
+                    fill(pop(q, g))
+            if S['link'] is not None:
+                lp = min(ease_io(ramp(t, ID_STEPS[k + 1] - 0.5, ID_STEPS[k + 1] - 0.25)), 1 - gone)
+                for q in reveal_lines([S['link']], lp):
+                    line(q, 6.0, 'both', 'all')
+            o = ease_out(ramp(t, t0, t0 + 0.3)) * (1 - gone)
+            if o > 0.01:
+                texts += (f'<text x="{ID_STEP_X - ID_DOT_R - 50 + 30 * (1 - o):.1f}" y="{ID_STEP_Y[k] + 22}" fill="{BLACK}" '
+                          f'opacity="{o:.3f}" text-anchor="start" direction="rtl" font-family="Readex Pro" '
+                          f'font-weight="600" font-size="64">{ID_STEP_TXT[k]}</text>')
+        bp = ramp(t, ID_STEPS[3], ID_STEPS[3] + 0.5)          # the launch: diamonds fly out of the star
+        if 0 < bp < 1:
+            for j, q in enumerate(W['burst']):
+                a = 2 * math.pi * j / len(W['burst']) + 0.3
+                r = 70 + 120 * ease_out(bp)
+                c = np.array([ID_STEP_X + r * math.cos(a), ID_STEP_Y[3] + r * math.sin(a)])
+                fill(q * (1 - bp) + c)
+    # 3. the rows
+    if ID_TO_BAND[0] < t < ID_FLOOD[0] + 0.2:
+        gone = ease_io(ramp(t, 10.95, 11.25))
+        for k, R_ in enumerate(W['rows']):
+            t0 = ID_ROWS[k]
+            for q in reveal_lines(R_['lines'], min(ease_out(ramp(t, t0 - 0.1, t0 + 0.25)), 1 - gone)):
+                line(q, 8.0)
+            for q in R_['fills']:
+                g = ease_back(ramp(t, t0 + 0.1, t0 + 0.35), 2.0) * (1 - gone)
+                if g > 0.02:
+                    fill(pop(q, g))
+            o = ease_out(ramp(t, t0, t0 + 0.35)) * (1 - gone)
+            if o > 0.01:
+                def row_text(color, inside, k=k, o=o):
+                    return (f'<text x="{700 + 30 * (1 - o):.1f}" y="{ID_ROW_Y[k] + 23}" fill="{color}" opacity="{o:.3f}" '
+                            f'text-anchor="start" direction="rtl" font-family="Readex Pro" font-weight="700" '
+                            f'font-size="66">{ID_ROW_TXT[k]}</text>')
+                items.append(('s', row_text, 'both'))
+    # 4. the call to action: the plane flies in on a dotted trail and lands; the note
+    note = ''
+    if ID_PLANE[0] < t < ID_SHRINK[0]:
+        gone = ease_io(ramp(t, 14.2, 14.45))
+        s = ease_io(ramp(t, *ID_PLANE))
+        (px, py), ang = idea_bez(s)
+        trail = np.array([idea_bez(u)[0] for u in np.linspace(0, s, max(2, int(90 * s)))])
+        trail = trail[np.hypot(trail[:, 0] - px, trail[:, 1] - py) > 190 * (0.55 + 0.45 * s)]
+        if len(trail) > 1:
+            for q in reveal_lines([trail], 1 - gone):
+                line(q, 7.0, 'both', 'dots')
+        land = ramp(t, ID_PLANE[1], ID_PLANE[1] + 0.35)
+        if s >= 1:
+            ang = math.atan2(-100, 210) + 0.06 * math.sin(2 * math.pi * (t - ID_PLANE[1]) / 1.6)
+            py += 8 * math.sin(2 * math.pi * (t - ID_PLANE[1]) / 1.6)
+        sc = 1.25 * (0.55 + 0.45 * s) * (1 + 0.12 * math.sin(math.pi * land)) * (1 - gone)
+        if sc > 0.02:
+            c_, s_ = math.cos(ang), math.sin(ang)
+            Rm = np.array([[c_, -s_], [s_, c_]]) * sc
+            line(W['plane'] @ Rm.T + np.array([px, py]), 10.0)
+            line(W['fold'] @ Rm.T + np.array([px, py]), 8.0)
+        pn = ease_out(ramp(t, 13.1, 13.7)) * (1 - gone)
+        if pn > 0:
+            note = (f'<div class="abs note" style="left:0;right:0;top:1240px;text-align:center;'
+                    f'clip-path:inset(0 0 0 {100 * (1 - pn):.1f}%)">احچيلنا عن مشروعك</div>')
+        for q in reveal_lines([W['under']], min(ease_io(ramp(t, 13.55, 13.95)), 1 - gone)):
+            line(q, 5.0)
+
+    def render(color, inside):
+        s = ''
+        for it in items:
+            where = it[-1] if it[0] in ('f', 's') else it[4]
+            if (where == 'out' and inside) or (where == 'in' and not inside):
+                continue
+            if it[0] == 'f':
+                s += f'<path d="{path_d(it[1], True)}" fill="{color}"/>'
+            elif it[0] == 's':
+                s += it[1](color, inside)
+            else:
+                _, q, w, dash, _, op = it
+                da = ''
+                if dash == 'dots':                                 # the plane's trail
+                    da = ' stroke-dasharray="0.1 26"'
+                elif dash == 'all' or (dash == 'out' and not inside):
+                    da = f' stroke-dasharray="{ID_DASH}"'
+                s += (f'<path d="{path_d(q)}" fill="none" stroke="{color}" stroke-width="{w:.1f}" stroke-linecap="round" '
+                      f'stroke-linejoin="round"{da}' + (f' opacity="{op:.3f}"' if op < 1 else '') + '/>')
+        return s
+    inner = f'<rect width="{PW}" height="{PH}" fill="{WHITE}"/>'
+    if blob is not None:
+        outline = path_d(blob.outline(720), True)
+        inner += (f'<defs><clipPath id="in"><path d="{outline}"/></clipPath>'
+                  f'<clipPath id="out"><path d="M-10 -10H{PW + 10}V{PH + 10}H-10Z {outline}" clip-rule="evenodd"/>'
+                  f'</clipPath></defs><path d="{outline}" fill="{RED}"/>'
+                  f'<g clip-path="url(#out)">{render(BLACK, False)}</g><g clip-path="url(#in)">{render(WHITE, True)}</g>')
+        sf = ramp(t, 2.5, 3.0) * (1.0 - ramp(t, ID_FLOOD[0], ID_FLOOD[0] + 0.3))
+        sf *= 1.0 - 0.85 * ramp(t, ID_TO_STEPS[0], ID_TO_STEPS[1]) * (1 - ramp(t, *ID_TO_BAND))   # light on the marker
+        if sf > 0:
+            mr = np.random.default_rng(81)
+            dots = spray(mr, blob, math.radians(205), 160, 0.28, 22) + spray(mr, blob, math.radians(25), 110, 0.22, 18)
+            keep = np.random.default_rng(82).random(len(dots)) < sf
+            inner += dots_svg([p for p, k in zip(dots, keep) if k], BLACK)
+    else:
+        inner += render(BLACK, False)
+    inner += texts
+    # the pencil at the tip of the sketch (smoothed over the last few frames so it glides between strokes)
+    if t < ID_SKETCH[1] + 0.35:
+        tips = []
+        for k in range(6):
+            tk = max(0.0, t - 0.025 * k)
+            dr = idea_reveal(W['sketch'], max(0.004, ramp(tk, *ID_SKETCH)))
+            tips.append(dr[-1][0][-1])
+        tip = np.mean(tips, 0)
+        lv = ease_io(ramp(t, ID_SKETCH[1], ID_SKETCH[1] + 0.35))
+        a = math.radians(-55)
+        d, n = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+        tip = tip + d * 500 * lv
+
+        def at(u, w):
+            return tip + u * d + w * n
+        body = np.array([at(0, 0), at(36, -15), at(230, -15), at(230, 15), at(36, 15)])
+        inner += (f'<g opacity="{1 - lv:.3f}"><path d="{path_d(body, True)}" fill="{WHITE}" stroke="{BLACK}" '
+                  f'stroke-width="6" stroke-linejoin="round"/>'
+                  f'<path d="{path_d(np.array([at(36, -15), at(36, 15)]))}" stroke="{BLACK}" stroke-width="6"/>'
+                  f'<path d="{path_d(np.array([at(196, -15), at(196, 15)]))}" stroke="{BLACK}" stroke-width="6"/>'
+                  f'<path d="{path_d(np.array([at(0, 0), at(12, -5), at(12, 5)]), True)}" fill="{BLACK}"/></g>')
+    # the words
+    rows, top = '', 300
+    for lines_, out_t, top_ in ID_TEXT:
+        if t > out_t + 0.4 or t < lines_[0][3]:
+            continue
+        top = top_
+        o = 1.0 - ease_io(ramp(t, out_t, out_t + 0.3))
+        ry = -20 * ease_io(ramp(t, out_t, out_t + 0.3))
+        for txt, cls, col, a in lines_:
+            p = ease_out(ramp(t, a, a + 0.45))
+            rows += (f'<div class="{cls}" style="color:{col};opacity:{p * o:.3f};'
+                     f'transform:translateY({30 * (1 - p) + ry:.1f}px)">{txt}</div>')
+    css = ('.blk{left:0;right:0;text-align:center;white-space:nowrap}'
+           ".h{font:700 104px/1.1 'Readex Pro';letter-spacing:-1px}"
+           ".b{font:400 46px/1.45 'Readex Pro'} .h+.b{margin-top:22px}"
+           f".note{{white-space:nowrap;padding:8px 0;font:700 52px/1.3 'Playpen Sans Arabic';color:{WHITE}}}")
+    return page(PW, PH, svg_layer(PW, PH, inner) + f'<div class="abs blk" style="top:{top}px">{rows}</div>' + note,
+                css=css, bg=WHITE)
+
+
+def idea_audio(path):
+    """100 bpm in D major: felt-piano arpeggios and a soft pad from the first frame, a light beat
+    that drops in when the red fills the sketch and steps out for the call to action; pencil,
+    pops and bells on the events; the sting's sound at the end."""
+    kit = audio_kit(53)
+    au, SR, rng = kit.au, kit.SR, kit.rng
+    hz, pad, key, sub, bloop, swish = kit.hz, kit.pad, kit.key, kit.sub, kit.bloop, kit.swish
+    total = ID_END + 3.0
+    N = int((total + 3.0) * SR)
+    mus, mwet, drums, fx, fwet = au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N), au.Bus(N)
+    beat, g0 = 0.6, -0.2
+    bars = [(g0, 43, [55, 59, 62, 66], [67, 74, 71, 69]),             # Gmaj9 (the sketch)
+            (g0 + 4 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76]),  # Dmaj9 (the red fills it)
+            (g0 + 8 * beat, 47, [54, 57, 61, 62], [71, 78, 74, 73]),  # Bm9
+            (g0 + 12 * beat, 43, [54, 57, 59, 62], [67, 74, 71, 69]),  # Gmaj9 (the steps)
+            (g0 + 16 * beat, 45, [57, 61, 64], [69, 76, 73, 71]),     # A (the rows)
+            (g0 + 20 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76]),  # Dmaj9 (the call to action)
+            (g0 + 24 * beat, 38, [54, 57, 61, 64], [74, 81, 78, 76])]  # under the sting
+    for j, (c0, bm, pm, arp) in enumerate(bars):
+        c1 = bars[j + 1][0] if j + 1 < len(bars) else total
+        p_ = pad(pm, c1 - c0, 0.5 if j else 0.15)
+        mus.add(p_, c0, 0.13)
+        mwet.add(p_, c0, 0.09)
+        if c0 >= 2.0:
+            mus.add(sub(bm, c1 - c0), c0, 0.10)
+        k, bt = 0, max(c0, 0.0)
+        while bt < min(c1, ID_SHRINK[0]) - 0.01:                     # eighth-note arpeggio
+            ky = key(arp[k % 4] + (12 if k % 8 == 7 else 0))
+            g = 0.09 if k % 2 == 0 else 0.06
+            mus.add(ky, bt, g, -0.3 + 0.6 * (k % 2))
+            mwet.add(ky, bt, g * 0.7)
+            k += 1
+            bt += beat / 2
+    # the beat: from the fill to the flood, kick 1 & 3, clap 2 & 4, soft hats on the eighths
+    n_ = 4
+    while g0 + n_ * beat < ID_FLOOD[0] - 0.01:
+        t0 = g0 + n_ * beat
+        if n_ % 2 == 0:
+            drums.add(au.kick(0.45, 120, 44), t0, 0.30)
+        else:
+            drums.add(au.clap(0.3), t0, 0.07, 0.1)
+            drums.add(au.tek(0.08, 1.1), t0, 0.04, -0.2)
+        for h in (0.0, 0.5):
+            drums.add(au.hat(0.05), t0 + h * beat, 0.035 if h else 0.025, 0.35)
+        n_ += 1
+    # the pencil: one stroke of noise per line of the sketch, with the lifts between them
+    W0 = idea_world(0)
+    sk = W0['sketch']
+    lens = np.array([polylen(q) for q, _ in sk])
+    edges = ID_SKETCH[0] + (ID_SKETCH[1] - ID_SKETCH[0]) * np.concatenate([[0], np.cumsum(lens)]) / lens.sum()
+    for a, b in zip(edges[:-1], edges[1:]):
+        if b - a > 0.04:
+            fx.add(kit.pencil_noise(b - a - 0.02), a, 0.05, float(rng.uniform(-0.3, 0.3)))
+    fx.add(au.whoosh(0.8, 300, 5000, rise=True), ID_FILL[0] - 0.75, 0.12)
+    fx.add(au.kick(0.9, 90, 36), 2.2, 0.20)
+    fx.add(bloop(420, 160, 0.3), ID_FILL[0], 0.12)
+    for q, t0 in W0['built']:
+        fx.add(bloop(900, 520, 0.1), t0 + 0.05, 0.03, float(rng.uniform(-0.5, 0.5)))
+
+    def bell(m, t0, gain, pan=0.0, dur=2.0):
+        b_ = au.bell(hz(m), dur)
+        fx.add(b_, t0, gain, pan)
+        fwet.add(b_, t0, gain * 1.1, pan)
+    fx.add(swish(0.45, 1200, 3000), 2.95, 0.04, 0.4)                # the cursor
+    fx.add(au.tek(0.05, 1.5), ID_TAP, 0.08, 0.1)                     # the tap
+    fx.add(bloop(650, 300, 0.16), ID_TAP + 0.02, 0.09)
+    bell(86, ID_TOAST + 0.05, 0.07, 0.15)                            # the order comes in
+    bell(93, ID_TOAST + 0.15, 0.06, 0.2)
+    fx.add(swish(0.4, 2400, 300), 4.95, 0.06)                        # the site steps back
+    for k, (t0, m) in enumerate(zip(ID_STEPS, (74, 76, 78, 81))):    # the marker lands on each step
+        fx.add(bloop(520 + 60 * k, 200, 0.25), t0 - 0.02, 0.11)
+        bell(m, t0, 0.07, 0.25)
+    for j, m in enumerate((86, 90, 93, 98)):                         # the launch sparkles
+        bell(m, ID_STEPS[3] + 0.06 + 0.07 * j, 0.035, -0.4 + 0.25 * j, 1.4)
+    fx.add(swish(0.6, 300, 2400), ID_TO_BAND[0], 0.06)
+    for k, (t0, m) in enumerate(zip(ID_ROWS, (78, 81, 85))):
+        fx.add(bloop(700, 330, 0.18), t0, 0.08, 0.2)
+        fx.add(kit.pencil_noise(0.3), t0 - 0.1, 0.02, 0.3)
+        bell(m, t0 + 0.04, 0.06, 0.3)
+    t0, t1 = ID_FLOOD
+    fx.add(au.whoosh(t1 - t0, 250, 2600, rise=True), t0, 0.11)
+    fx.add(au.kick(0.9, 90, 36), t1 - 0.04, 0.22)
+    fx.add(swish(ID_PLANE[1] - ID_PLANE[0] + 0.15, 700, 3500), ID_PLANE[0], 0.10, -0.3)   # the plane
+    fx.add(bloop(500, 220, 0.25), ID_PLANE[1], 0.09)
+    bell(86, ID_PLANE[1] + 0.03, 0.09)
+    bell(93, ID_PLANE[1] + 0.18, 0.06, 0.2)
+    fx.add(kit.pencil_noise(0.6), 13.1, 0.03)                         # the note
+    fx.add(kit.pencil_noise(0.4), 13.55, 0.02)
+    t0, t1 = ID_SHRINK
+    fx.add(swish(t1 - t0 + 0.1, 2400, 300), t0, 0.08)
+    # mix: reverb on the music and the bells, master, then the sting
+    from scipy import signal
+    irL, irR = au.reverb_ir(2.4, 0.75)
+    n = int(total * SR)
+    L = mus.L[:n] + drums.L[:n] + 0.9 * signal.fftconvolve(mwet.L, irL)[:n] + fx.L[:n] + \
+        0.9 * signal.fftconvolve(fwet.L, irL)[:n]
+    R = mus.R[:n] + drums.R[:n] + 0.9 * signal.fftconvolve(mwet.R, irR)[:n] + fx.R[:n] + \
+        0.9 * signal.fftconvolve(fwet.R, irR)[:n]
+    t = np.arange(n) / SR
+    env = np.clip(1 - 0.45 * np.clip((t - ID_END + 0.2) / 0.4, 0, 1), 0, 1) * \
+        np.clip(1 - np.clip((t - total + 1.6) / 1.6, 0, 1), 0, 1)
+    x = np.stack([L * env, R * env], 1)
+    x = au.highpass(x.T, 30, 2).T
+    x = x / (np.abs(x).max() + 1e-9) * 0.74
+    sw = work('idea', 'sting.wav')
+    sting_audio(sw)
+    import wave
+    with wave.open(sw) as w:
+        st_ = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32767.0
+    i0 = int(ID_END * SR)
+    m = min(len(st_), n - i0)
+    x[i0:i0 + m] += 0.78 * st_[:m]
+    x = np.tanh(x * 1.2) / np.tanh(1.2) * 0.9
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((x * 32767).astype(np.int16).tobytes())
+
+
+def build_idea(frames=None):
+    """motion/kadash-idea-to-website-ad.mp4: the "من فكرة لموقع شغّال" ad, then the logo sting, with sound."""
+    states = []
+    for v in range(3):
+        harm = make_harm(np.random.default_rng(170), 0.04, 0.0022)
+        br = np.random.default_rng(180 + v)
+        harm = [(k, a * br.uniform(0.85, 1.15), p + br.normal(0, 0.1)) for k, a, p in harm]
+        states.append(dict(harm=harm, world=idea_world(v)))
+    jobs = []
+    for f in (frames if frames is not None else range(int(round(ID_END * FPS)))):
+        src = work('idea', f'd_{f:04d}.html')
+        write(src, idea_frame(f, states))
+        jobs.append(dict(src=src, out=work('idea', f'd_{f:04d}.png'), w=PW, h=PH, bg=True))
+    raster(jobs)
+    if frames is None:
+        idea_mux()
+
+
+def idea_mux():
+    wav = work('idea', 'idea.wav')
+    idea_audio(wav)
+    sting = out('motion', 'kadash-logo-sting-9x16.mp4')
+    if not os.path.exists(sting):
+        build_motion()
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', work('idea', 'd_%04d.png'),
+                    '-i', sting, '-i', wav, '-filter_complex',
+                    '[0:v]format=yuv420p,setsar=1[a];[1:v]fps=24,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1:a=0[v]',
+                    '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high',
+                    '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{ID_END + 3.0:.3f}',
+                    '-movflags', '+faststart', out('motion', 'kadash-idea-to-website-ad.mp4')], check=True)
+
+# ---------------------------------------------------------------------------
 # brand guide: the brand book as an A4 PDF (kadash-brand-guide.pdf)
 AR_DIGITS = str.maketrans('0123456789.', '٠١٢٣٤٥٦٧٨٩٫')
 
@@ -2581,14 +3126,14 @@ def main():
     ap.add_argument('--frames', required=True)
     ap.add_argument('--work', default=None)
     ap.add_argument('--only', default='logos,drawings,icons,templates,print,profile,board,launch,why,motion,promo,'
-                                      'story,dm,guide')
+                                      'story,dm,idea,guide')
     A = ap.parse_args()
     tmp = None
     if not A.work:
         tmp = A.work = tempfile.mkdtemp(prefix='kadash-')
     steps = A.only.split(',')
     for name in ('logos', 'drawings', 'icons', 'templates', 'print', 'profile', 'board', 'launch', 'why', 'motion',
-                 'promo', 'story', 'dm', 'guide'):
+                 'promo', 'story', 'dm', 'idea', 'guide'):
         if name in steps:
             if name == 'templates' and not os.path.exists(work('photos', 'riso-06.png')):
                 build_drawings()

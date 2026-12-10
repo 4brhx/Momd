@@ -2122,6 +2122,32 @@ def idea_real(s):
 
 
 ID_LEN = idea_real(ID_END)
+ID_VO = [0.2, 2.95, 6.3, 9.9, 12.5]    # real start (s) of each voice-over line: audio/vo/idea_{i}.wav
+
+
+def idea_vo(n, SR):
+    """The voice-over (mono, n samples at SR) and the 0-1 curve that ducks the music under it, or
+    (None, None) when its stems (made by make_voiceover.py) are not there."""
+    import wave
+    from scipy import signal
+    paths = [os.path.join(HERE, 'audio', 'vo', f'idea_{i}.wav') for i in range(len(ID_VO))]
+    if not all(os.path.exists(p) for p in paths):
+        return None, None
+    v, duck = np.zeros(n), np.zeros(n)
+    t = np.arange(n) / SR
+    for p, t0 in zip(paths, ID_VO):
+        with wave.open(p) as w:
+            sr = w.getframerate()
+            y = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32767.0
+        if sr != SR:
+            y = signal.resample_poly(y, SR, sr)
+        i0 = int(t0 * SR)
+        y = y[:n - i0]
+        v[i0:i0 + len(y)] += y
+        t1 = t0 + len(y) / SR                     # duck 0.15 s before the line, release 0.35 s after
+        d = np.clip((t - t0 + 0.15) / 0.15, 0, 1) * np.clip((t1 + 0.35 - t) / 0.35, 0, 1)
+        duck = np.maximum(duck, 0.5 - 0.5 * np.cos(np.pi * d))
+    return v, duck
 
 
 def idea_world(v):
@@ -2496,10 +2522,11 @@ def idea_frame(f, states):
                 css=css, bg=WHITE)
 
 
-def idea_audio(path):
+def idea_audio(path, voice=False):
     """100 bpm in D major: felt-piano arpeggios and a soft pad from the first frame, a light beat
     that drops in when the red fills the sketch and steps out for the call to action; pencil,
-    pops and bells on the events; the sting's sound at the end."""
+    pops and bells on the events; the sting's sound at the end. voice: lay the voice-over on top,
+    the music ducked under it."""
     kit = audio_kit(53)
     au, SR, rng = kit.au, kit.SR, kit.rng
     hz, pad, key, sub, bloop, swish = kit.hz, kit.pad, kit.key, kit.sub, kit.bloop, kit.swish
@@ -2603,6 +2630,9 @@ def idea_audio(path):
     x = np.stack([L * env, R * env], 1)
     x = au.highpass(x.T, 30, 2).T
     x = x / (np.abs(x).max() + 1e-9) * 0.74
+    if voice:
+        v, duck = idea_vo(n, SR)
+        x = x * (1 - 0.55 * duck)[:, None] + 0.85 * v[:, None]
     sw = work('idea', 'sting.wav')
     sting_audio(sw)
     import wave
@@ -2638,17 +2668,21 @@ def build_idea(frames=None):
 
 
 def idea_mux():
-    wav = work('idea', 'idea.wav')
-    idea_audio(wav)
+    """The ad with music only, and (when the voice-over stems are there) -vo.mp4 with the voice."""
     sting = out('motion', 'kadash-logo-sting-9x16.mp4')
     if not os.path.exists(sting):
         build_motion()
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', work('idea', 'd_%04d.png'),
-                    '-i', sting, '-i', wav, '-filter_complex',
-                    '[0:v]format=yuv420p,setsar=1[a];[1:v]fps=24,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1:a=0[v]',
-                    '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high',
-                    '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', f'{ID_LEN + 3.0:.3f}',
-                    '-movflags', '+faststart', out('motion', 'kadash-idea-to-website-ad.mp4')], check=True)
+    for voice, name in ((False, 'kadash-idea-to-website-ad.mp4'), (True, 'kadash-idea-to-website-ad-vo.mp4')):
+        if voice and idea_vo(1, 48000)[0] is None:
+            continue
+        wav = work('idea', 'idea-vo.wav' if voice else 'idea.wav')
+        idea_audio(wav, voice)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', work('idea', 'd_%04d.png'),
+                        '-i', sting, '-i', wav, '-filter_complex',
+                        '[0:v]format=yuv420p,setsar=1[a];[1:v]fps=24,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1:a=0[v]',
+                        '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
+                        '-profile:v', 'high', '-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
+                        '-t', f'{ID_LEN + 3.0:.3f}', '-movflags', '+faststart', out('motion', name)], check=True)
 
 # ---------------------------------------------------------------------------
 # brand guide: the brand book as an A4 PDF (kadash-brand-guide.pdf)

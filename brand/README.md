@@ -44,6 +44,7 @@ python3 build.py --fonts FONT_DIR --cache REEL_CACHE --frames REEL_FRAMES [--onl
 
 يحتاج numpy وscipy وPillow، وnode مع playwright (`raster.js`)، وffmpeg.
 
-التعليق الصوتي يطلع بموديل Chatterbox Multilingual (رخصة MIT: مجاني ويصير يستعمل تجارياً) يشتغل على الجهاز نفسه.
-`make_voiceover.py --generate DIR` يولّد الجمل (يحتاج torch وchatterbox-tts)، و`--process DIR` ينظفها ويحطها بـ`audio/vo/`.
+التعليق الصوتي باللهجة العراقية، يطلع بموديل Habibi-TTS العراقي (Specialized/IRQ، مبني على F5-TTS، رخصة Apache-2.0: مجاني ويصير يستعمل تجارياً) يشتغل على الجهاز نفسه.
+الصوت ينسخ نبرة `audio/vo/ref_irq.wav`، وهذا صوت مولّد (صوت Chatterbox، رخصة MIT، معاد بالموديل العراقي) مو صوت شخص حقيقي.
+`make_voiceover.py --generate DIR` يولّد الجمل (يحتاج torch وf5-tts وhabibi-tts)، و`--process DIR` ينظفها ويحطها بـ`audio/vo/`.
 بعدها خطوة `idea` تطلّع النسختين، وحدة بدون صوت ووحدة بالتعليق والموسيقى تنزل تحته.

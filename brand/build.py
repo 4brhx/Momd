@@ -2122,7 +2122,7 @@ def idea_real(s):
 
 
 ID_LEN = idea_real(ID_END)
-ID_VO = [0.1, 3.05, 6.18, 9.88, 12.45] # real start (s) of each voice-over line: audio/vo/idea_{i}.wav
+ID_VO = [0.1, 3.05, 6.18, 10.05, 12.45] # real start (s) of each voice-over line: audio/vo/idea_{i}.wav
                                        # (lines 2 and 3 put their words on the steps and the rows)
 
 

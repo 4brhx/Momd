@@ -2122,17 +2122,21 @@ def idea_real(s):
 
 
 ID_LEN = idea_real(ID_END)
-ID_VO = [0.2, 2.95, 6.3, 9.9, 12.5]    # real start (s) of each voice-over line: audio/vo/idea_{i}.wav
+ID_VO = [0.1, 3.05, 6.18, 9.88, 12.45] # real start (s) of each voice-over line: audio/vo/idea_{i}.wav
+                                       # (lines 2 and 3 put their words on the steps and the rows)
+
+
+def idea_vo_paths():
+    """The voice-over clips (made by make_voiceover.py), or None when they are not there."""
+    paths = [os.path.join(HERE, 'audio', 'vo', f'idea_{i}.wav') for i in range(len(ID_VO))]
+    return paths if all(os.path.exists(p) for p in paths) else None
 
 
 def idea_vo(n, SR):
-    """The voice-over (mono, n samples at SR) and the 0-1 curve that ducks the music under it, or
-    (None, None) when its stems (made by make_voiceover.py) are not there."""
+    """The voice-over (mono, n samples at SR) and the 0-1 curve that ducks the music under it."""
     import wave
     from scipy import signal
-    paths = [os.path.join(HERE, 'audio', 'vo', f'idea_{i}.wav') for i in range(len(ID_VO))]
-    if not all(os.path.exists(p) for p in paths):
-        return None, None
+    paths = idea_vo_paths()
     v, duck = np.zeros(n), np.zeros(n)
     t = np.arange(n) / SR
     for p, t0 in zip(paths, ID_VO):
@@ -2673,7 +2677,7 @@ def idea_mux():
     if not os.path.exists(sting):
         build_motion()
     for voice, name in ((False, 'kadash-idea-to-website-ad.mp4'), (True, 'kadash-idea-to-website-ad-vo.mp4')):
-        if voice and idea_vo(1, 48000)[0] is None:
+        if voice and idea_vo_paths() is None:
             continue
         wav = work('idea', 'idea-vo.wav' if voice else 'idea.wav')
         idea_audio(wav, voice)

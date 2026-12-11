@@ -51,25 +51,6 @@ img{display:block;user-select:none}
 .w{display:inline-block}
 .muted{color:var(--muted)}
 .hi{position:relative;display:inline-block;vertical-align:top;padding:0 .3em;isolation:isolate;z-index:0}
-#card .face{position:absolute;inset:0;border-radius:inherit;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  background:linear-gradient(135deg,#2E2C37 0%,#16151B 48%,#0B0A0E 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
-#card .face:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,rgba(255,255,255,0) 2px 7px)}
-#card .front,#cardA .front{transform:translateZ(6px)}
-#card .back{transform:rotateY(180deg) translateZ(6px)}
-#card .edge,#cardA .edge{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#55535E,#26252C)}
-#cardA .face{position:absolute;inset:0;border-radius:inherit;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(135deg,#2E2C37 0%,#16151B 48%,#0B0A0E 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
-#cardA .face:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,rgba(255,255,255,0) 2px 7px)}
-#cardA .csheen{top:-60%;left:-70%;width:38%;height:220%;transform:rotate(22deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.2),rgba(255,255,255,0))}
-#cardA .ctag{left:54px;top:44px;color:rgba(255,255,255,.55)}
-#cardA .cwordA{left:52px;right:auto;top:128px;text-align:left;font:700 150px/1.3 var(--fh);color:rgba(255,255,255,.9)}
-#card .cword{left:0;right:0;top:236px;text-align:center;font:700 124px/1.3 var(--fh);color:#fff;opacity:0}
-#card .cmark{right:40px;top:36px;width:176px;height:176px;background:transparent}
-#card .clabel{left:58px;bottom:122px;font:22px var(--fl);letter-spacing:6px;color:rgba(255,255,255,.45);white-space:nowrap}
-#card .cname{left:56px;bottom:50px;font:54px var(--fl);color:rgba(255,255,255,.92);white-space:nowrap}
-#card .cname2{right:56px;bottom:46px;font:38px var(--fl);color:rgba(255,255,255,.5);white-space:nowrap}
-#card .cseal{left:250px;top:117px}
-#card .csheen{top:-60%;left:-70%;width:38%;height:220%;transform:rotate(22deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.2),rgba(255,255,255,0))}
-#card .cflat{inset:0;background:#121116;opacity:0}
 .hibg{position:absolute;left:0;right:0;top:.12em;bottom:.02em;border-radius:.26em;background:var(--ink);z-index:-1}
 .white{color:#fff}
 
@@ -166,41 +147,8 @@ img{display:block;user-select:none}
   <section class="scene" id="s1">
     <div class="abs" id="s1-sheen" style="left:-400px;top:180px;width:1880px;height:1460px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(255,255,255,0))"></div>
     <div class="full" id="s1-cam">
-      <div class="full" id="cardScene" style="perspective:1900px;perspective-origin:540px 1060px">
-        <div class="abs" id="cardShadow" style="left:200px;top:1352px;width:680px;height:110px;border-radius:50%;background:radial-gradient(closest-side,rgba(18,17,22,.34),rgba(18,17,22,0))"></div>
-        <div class="abs" id="cardShadowA" style="left:200px;top:1352px;width:680px;height:110px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(18,17,22,.3),rgba(18,17,22,0))"></div>
-        <div class="full" id="pair" style="transform-style:preserve-3d">
-        <div class="abs" id="cardA" style="left:180px;top:853px;width:720px;height:454px;border-radius:44px;transform-style:preserve-3d">
-          <div class="edge" style="transform:translateZ(-5px)"></div><div class="edge" style="transform:translateZ(-2.5px)"></div><div class="edge" style="transform:translateZ(0px)"></div><div class="edge" style="transform:translateZ(2.5px)"></div><div class="edge" style="transform:translateZ(5px)"></div>
-          <div class="face front">
-            <div class="abs ctag"></div>
-            <div class="abs cwordA">رخيص</div>
-            <div class="abs csheen"></div>
-          </div>
-        </div>
-        <div class="abs" id="card" style="left:180px;top:853px;width:720px;height:454px;border-radius:44px;transform-style:preserve-3d">
-          <div class="edge" style="transform:translateZ(-5px)"></div><div class="edge" style="transform:translateZ(-2.5px)"></div><div class="edge" style="transform:translateZ(0px)"></div><div class="edge" style="transform:translateZ(2.5px)"></div><div class="edge" style="transform:translateZ(5px)"></div>
-          <div class="face front">
-            <div class="ib cmark"></div>
-            <div class="abs ltr clabel">PREMIUM SUBSCRIPTION</div>
-            <div class="abs ltr cname">IB Store</div>
-            <div class="abs csheen"></div>
-            <div class="abs cflat"></div>
-          </div>
-          <div class="face back">
-            <svg class="abs cseal" viewBox="0 0 220 220" width="220" height="220"><circle id="sealRing" cx="110" cy="110" r="94" fill="none" stroke="#fff" stroke-width="7"/><path id="sealCheck" d="M68 114l28 28 56-60" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <div class="abs ltr cname2">IB Store</div>
-            <div class="abs cword">مضمون</div>
-            <div class="abs csheen"></div>
-            <div class="abs cflat"></div>
-          </div>
-        </div>
-        </div>
-      </div>
-      <div class="abs" id="uni" style="left:0;top:0;width:10px;height:10px;border-radius:29px;background:var(--ink);opacity:0"></div>
-      <div class="hl" id="s1-a" style="top:380px;font-size:112px"><span class="wm"><span class="w">مو</span></span> <span class="wm"><span class="w">كل</span></span> <span class="wm"><span class="w">اشتراك</span></span> <span class="wm" id="s1-cheap"><span class="w muted">رخيص</span></span></div>
-      <div class="hl" id="s1-b" style="top:540px;font-size:112px"><span class="wm"><span class="w muted">يعني</span></span> <span class="hi" id="s1-safe"><span class="hibg"></span><span class="wm"><span class="w">مضمون</span></span></span></div>
-      <div class="abs ltr" id="s1-plus" style="left:0;top:0;width:64px;text-align:center;font:104px/1 var(--fl);color:#fff;opacity:0">+</div>
+      <div class="hl" id="s1-a" style="top:704px;font-size:112px"><span class="wm"><span class="w">مو</span></span> <span class="wm"><span class="w">كل</span></span> <span class="wm"><span class="w">اشتراك</span></span> <span class="wm" id="s1-cheap"><span class="w muted">رخيص</span></span></div>
+      <div class="hl" id="s1-b" style="top:872px;font-size:112px"><span class="wm"><span class="w muted">يعني</span></span> <span class="hi" id="s1-safe"><span class="hibg"></span><span class="wm"><span class="w">مضمون</span></span></span></div>
     </div>
   </section>
 
@@ -209,6 +157,7 @@ img{display:block;user-select:none}
     <div class="full" id="s2-cam">
       <div class="full" id="ph1z"><div class="phone" id="ph1" style="left:189px;top:280px"></div></div>
     </div>
+    <div class="ib" id="bigLogo" style="left:420px;top:780px;width:240px;height:240px;border-radius:66px;box-shadow:0 40px 80px -30px rgba(18,17,22,.45)"></div>
   </section>
 
   <!-- ===================== S3 NETFLIX HERO ===================== -->
@@ -292,23 +241,22 @@ img{display:block;user-select:none}
     <div class="hl" id="s11-l1" style="top:196px;font-size:112px">كل اشتراكاتك</div>
     <div class="hl muted" id="s11-l2" style="top:338px;font-size:96px">بمكان واحد</div>
     <div class="full" id="s11-float"></div>
-    <div class="full" id="ph2z"><div class="phone" id="ph2" style="left:189px;top:540px"></div></div>
+    <div class="phone" id="ph2" style="left:189px;top:540px"></div>
     <div class="full" id="s11-tags"></div>
   </section>
 
-  <!-- ===================== S12–S14 BRAND / CTA / END (calm end card) ===================== -->
+  <!-- ===================== S12–S14 BRAND / CTA / END ===================== -->
   <section class="scene" id="s12">
-    <div class="full" id="s12-cam">
-      <div class="ib" id="brandLogo" style="left:390px;top:550px;width:300px;height:300px;border-radius:82px;box-shadow:0 50px 100px -34px rgba(18,17,22,.5)"></div>
-      <div class="abs" id="brandShine" style="left:390px;top:550px;width:300px;height:300px;border-radius:82px;overflow:hidden;pointer-events:none">
-        <div class="abs" id="brandShineBar" style="top:-120px;left:-240px;width:120px;height:540px;transform:rotate(20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.3),rgba(255,255,255,0))"></div>
-      </div>
-      <div class="abs ltr" id="wordmark" style="left:0;right:0;top:896px;text-align:center;font:124px/1.2 var(--fl);letter-spacing:-1px;white-space:nowrap"><span class="wm"><span class="w">IB Store</span></span></div>
-      <div class="hl" id="s12-l1" style="top:1092px;font-size:108px"><span class="wm"><span class="w">الحل</span></span> <span class="hi" id="s12-hi"><span class="hibg"></span><span class="wm"><span class="w">الحقيقي</span></span></span></div>
-      <div class="hl muted" id="s12-l2" style="top:1262px;font-size:60px;font-weight:600"><span class="wm"><span class="w">لكل</span></span> <span class="wm"><span class="w">مشاكل</span></span> <span class="wm"><span class="w">الاشتراكات</span></span> <span class="wm"><span class="w">والألعاب</span></span></div>
-      <div class="abs ltr" id="url" style="left:0;right:0;top:1096px;text-align:center;font:66px/1.2 var(--fl);white-space:nowrap"><span style="position:relative;display:inline-block"><span class="wm"><span class="w">www.ibstore.online</span></span><i id="urlLine" style="position:absolute;left:0;right:0;bottom:-4px;height:3px;border-radius:2px;background:var(--ink)"></i></span></div>
-      <div class="pill" id="bio" style="left:50%;top:1236px;height:112px;padding:0 44px 0 38px;background:var(--ink);color:#fff;font:700 54px var(--fh)"></div>
+    <div class="ib" id="brandLogo" style="left:360px;top:440px;width:360px;height:360px;border-radius:100px;box-shadow:0 50px 100px -30px rgba(18,17,22,.55)"></div>
+    <div class="abs" id="brandShine" style="left:360px;top:440px;width:360px;height:360px;border-radius:100px;overflow:hidden;pointer-events:none">
+      <div class="abs" id="brandShineBar" style="top:-120px;left:-260px;width:130px;height:600px;transform:rotate(20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.35),rgba(255,255,255,0))"></div>
     </div>
+    <div class="abs ltr" id="wordmark" style="left:0;right:0;top:850px;text-align:center;font:150px/1 var(--fl);letter-spacing:-2px;white-space:nowrap">IB Store</div>
+    <div class="hl" id="s12-l1" style="top:1060px;font-size:124px"><span>الحل</span> <span id="s12-hi" style="position:relative;display:inline-block;padding:0 30px;color:#fff;isolation:isolate;z-index:0"><span id="s12-hibg" style="position:absolute;inset:6px 0 -2px;border-radius:30px;background:var(--ink);z-index:-1"></span>الحقيقي</span></div>
+    <div class="hl muted" id="s12-l2" style="top:1268px;font-size:70px;font-weight:600">لكل مشاكل الاشتراكات والألعاب</div>
+    <div class="abs" id="addr" style="left:90px;top:900px;width:900px;height:150px;border-radius:75px;background:#fff;box-shadow:0 0 0 3px var(--line),0 40px 80px -30px rgba(18,17,22,.35)"></div>
+    <div class="pill" id="bio" style="left:50%;top:1110px;height:124px;padding:0 48px 0 40px;background:var(--ink);color:#fff;font:700 62px var(--fh)"></div>
+    <div class="full" id="endTiles"></div>
   </section>
 
   <!-- overlays -->

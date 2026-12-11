@@ -175,28 +175,6 @@ def count(dur=0.8):
     return out
 
 
-def glitch(dur=0.44):
-    """short bit-crushed digital bursts (noise / square blips), decaying"""
-    n = int(dur * SR)
-    out = np.zeros(n)
-    g = np.random.default_rng(5)
-    t0 = 0.0
-    while t0 < dur - 0.03:
-        L = g.uniform(0.018, 0.05)
-        i, m = int(t0 * SR), int(L * SR)
-        if g.random() < 0.6:
-            seg = noise(m)
-        else:
-            seg = np.sign(np.sin(2 * np.pi * g.uniform(300, 1800) * np.arange(m) / SR))
-        hold = int(g.integers(4, 18))
-        seg = np.repeat(seg[::hold], hold)[:m]
-        seg = np.round(seg * 6) / 6
-        k = min(len(seg), n - i)                      # last burst may run past the end
-        out[i:i + k] += seg[:k] * (1 - t0 / dur) * g.uniform(0.5, 1.0)
-        t0 += L + g.uniform(0.0, 0.03)
-    return stereo(sos_filter(out, "band", [300, 9000]))
-
-
 def sting(dur=3.2):
     t = tt(dur)
     chord = [220.0, 277.18, 329.63, 415.30, 493.88, 659.26]          # A maj9 voicing
@@ -208,7 +186,7 @@ def sting(dur=3.2):
         L += np.sin(2 * np.pi * f / det * t + i) * env / len(chord)
         R += np.sin(2 * np.pi * f * det * t + 2 * i) * env / len(chord)
     air = sos_filter(noise(len(t)), "band", [5000, 12000]) * np.exp(-t / 0.5) * 0.05
-    hit = impact(dur)[:, 0] * 0.3
+    hit = impact(dur)[:, 0] * 0.55
     return np.stack([L + air + hit, R + air + hit], 1)
 
 
@@ -216,8 +194,7 @@ def sting(dur=3.2):
 # over 400 ms, whooshes/pops sit ~12-16 dB under the voice and impacts ~6-10 dB.
 SOUNDS = {"whoosh": (whoosh, -13), "swell": (swell, -24), "pop": (pop, -17), "tick": (tick, -26), "key": (key, -25),
           "tap": (tap, -20), "impact": (impact, -16), "riser": (riser, -27), "ding": (ding, -18), "msg": (msg, -17),
-          "msgin": (msgin, -17), "charge": (charge, -19), "count": (count, -20), "sting": (sting, -13),
-          "glitch": (glitch, -18)}
+          "msgin": (msgin, -17), "charge": (charge, -19), "count": (count, -20), "sting": (sting, -13)}
 
 
 # --------------------------------------------------------------- reverb

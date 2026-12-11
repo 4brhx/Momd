@@ -1,16 +1,16 @@
 # IB Store — Promo Reel (Motion Graphics)
 
-إعلان موشن جرافيك عمودي (1080×1920، 60fps) لموقع **[ibstore.online](https://www.ibstore.online)**،
+إعلان موشن جرافيك عمودي (1080×1920، 30fps) لموقع **[ibstore.online](https://www.ibstore.online)**،
 مبني على نفس ألوان وخطوط وواجهة الموقع، ومركّز على نتفلكس، ومتزامن كلمة بكلمة مع التعليق الصوتي.
 
-A vertical (9:16, 60 fps) motion-graphics reel for IB Store, built from the site's own design
+A vertical (9:16) motion-graphics reel for IB Store, built from the site's own design
 tokens, fonts and product images, with the Netflix offer as the hero, synced word-by-word
 to the supplied voice-over.
 
 ## Output
 
-`dist/ibstore_reel.mp4` — H.264 High / AAC 256k, 1080×1920, 60 fps, BT.709, ~39 s,
-loudness −12.5 LUFS (true peak ≤ −1 dBTP), real motion blur (3 sub-frames per frame, 180° shutter).
+`dist/ibstore_reel.mp4` — H.264 High / AAC 256k, 1080×1920, 30 fps, BT.709, ~39 s,
+loudness −12.5 LUFS (true peak ≤ −1 dBTP), real motion blur (4 sub-frames, 180° shutter).
 
 ## How it is made
 
@@ -42,17 +42,17 @@ time; `index.html?t=12.5` freezes a frame).
 
 | t | Voice | Visual |
 |---|---|---|
-| 0.0 | مو كل اشتراك رخيص… يعني مضمون | Product-shot hook: a black IB Store card enters in 3D under studio light while the statement lands above it; on "يعني" it flips and a guarantee seal draws itself on "مضمون" (ink highlight in sync) |
-| 2.3 | احنا نوفر لك الاثنين | 3D two-card shot: the card splits into two solid cards — "مضمون" (seal) and "رخيص" — that fan out in depth while the camera orbits; on "الاثنين" they slam into one card that flips to the IB Store side and shrinks into the IB logo |
+| 0.0 | مو كل اشتراك رخيص… يعني مضمون | Quiet editorial type on a soft moving light: رخيص in grey, مضمون gets the ink highlight |
+| 2.3 | احنا نوفر لك الاثنين | The IB mark draws itself between رخيص (above) and مضمون (below); both fold into it on "الاثنين" |
 | 3.7 | بموقع واحد | One camera pull-back: the logo becomes the store's header logo while the site materialises around it |
 | 4.4 | نتفلكس، شاهد، كابكات، دولينغو | Netflix card lifts → dark iris → Netflix hero (red light), Shahid / CapCut / Duolingo dock around it |
-| 7.1 | كل التطبيقات اللي ببالك واللي تعجبك | 3D wall of every app in the store, Netflix tile in front |
+| 7.1 | كل التطبيقات اللي ببالك واللي تعجبك | 3D wall of the four apps (Netflix, Shahid, CapCut, Duolingo), Netflix tile in front |
 | 9.5 | بأسعار تنافسية | Netflix product page: prices count up, "وفّر" badges |
 | 10.8 | وتفعيل سريع ومباشر | "أضف للسلة" tapped → progress → "تم التفعيل" |
 | 12.5 | والأهم… ضمان حقيقي بعد الشراء | Dark: shield draws, check, "بعد الشراء" |
 | 15.0 | وإذا صار عندك سؤال… فريقنا موجود | Support chat, typing indicator, reply, "بأسرع وقت" |
 | 19.9 | وعروضنا مو بس للتطبيقات | Store category tabs |
 | 21.5 | بلايستيشن، Xbox، ألعاب Steam، أونلاين وأوفلاين | Dark: PS Plus / Game Pass / Steam cards, online ↔ offline toggle |
-| 26.1 | يعني كل اشتراكاتك بمكان واحد وبأسعار تنافسية | Apps glide into the phone, real price tags appear |
-| 29.2 | موقع IB Store هو الحل الحقيقي… | Mirror of the opening: one camera push into the store's header logo, then "IB Store" and "الحل الحقيقي" (ink highlight) |
-| 33.9 | زور موقعنا والرابط موجود بالبايو | Calm end card: the link as clean text with a drawn underline, "الرابط بالبايو ↑", one soft light pass over the logo |
+| 26.1 | يعني كل اشتراكاتك بمكان واحد وبأسعار تنافسية | Apps fly into the phone, real price tags pop |
+| 29.5 | موقع IB Store هو الحل الحقيقي… | Zoom into the logo, wordmark, "الحل الحقيقي" |
+| 33.9 | زور موقعنا والرابط موجود بالبايو | URL typed, "الرابط بالبايو ↑", end card with Netflix highlighted |

@@ -42,6 +42,8 @@ CUTS = [(7.42, 99), (11.32, 102), (15.09, 51), (17.50, 74)]     # (start in the 
 STARTS = [sum(n for _, n in CUTS[:k]) for k in range(len(CUTS) + 1)]
 NF = STARTS[-1]
 LEN = NF / FPS
+FLAT = (2, 3)                                  # shots with the person as a cut-out on flat colour
+CTA = 'احجز موعدك'                             # on the link
 
 
 def o(src):
@@ -86,7 +88,11 @@ def track():
         return z['cx'], z['top'], z['body']
     from scipy.ndimage import gaussian_filter1d
     cx, top, body = [], [], []
-    for q in sorted(glob.glob(os.path.join(A.work, 'alpha', '*.png'))):
+    for q in sorted(glob.glob(os.path.join(A.work, 'src', '*.jpg'))):
+        q = os.path.join(A.work, 'alpha', os.path.basename(q)[:-4] + '.png')
+        if not os.path.exists(q):              # not used in the reel
+            cx, top, body = cx + cx[-1:], top + top[-1:], body + body[-1:]
+            continue
         a = cv2.imread(q, 0) > 127
         y0 = np.nonzero(a.sum(1) > 20)[0][0]
         xs = np.nonzero(a[y0:y0 + 130])[1]
@@ -496,7 +502,7 @@ def texts_back(f):
                 f'{"direction:ltr;" if ltr else ""}transform-origin:{align} center;transform:scale({k:.3f})">{txt}</div>')
     h += put('kadash.iq', 716, 340, 62, 700, BLACK, CARD[0] + 0.24, ltr=True)
     h += put('مواقع ومتاجر وأنظمة', 716, 412, 38, 400, BLACK, CARD[0] + 0.32)
-    h += put('احجز موعدك', 540 + 300, 580, 56, 700, WHITE, LINK + 0.05)
+    h += put(CTA, 540 + 300, 580, 56, 700, WHITE, LINK + 0.05)
     return h
 
 
@@ -532,13 +538,13 @@ def layer_front(f, st):
         t_in, t_out = o(words[0][1]) - 0.04, o(off) if n_ < len(CAPS) - 1 else LEN - 0.24
         if not t_in <= t < t_out + 0.08:
             continue
-        paper = t >= CARD[0]                   # black on the white page, a little bigger
+        paper = t_in + 0.1 >= CARD[0]          # black on the white page, a little bigger
         size = 88 if paper else CAP_SIZE
         gap = 0.30 * size
         ws = [text_width(w, size, 700) for w, _ in words]
         total = sum(ws) + gap * (len(ws) - 1)
         cx = W / 2 if paper else min(max(chest(f), 80 + total / 2), W - 80 - total / 2)
-        cy = CAP_Y[shot(int(max(t_in, 0) * FPS) + 1)]        # stays put across a cut
+        cy = 1235 if paper else CAP_Y[shot(int(max(t_in, 0) * FPS) + 1)]        # stays put across a cut
         leave = 1 - ease_io(ramp(t, t_out, t_out + 0.08))
         x = cx + total / 2                     # right edge of each word
         spans, said = '', 0.0
@@ -699,27 +705,42 @@ def over(base, png):
     return base * (1 - a) + png[..., :3].astype(np.float32) * a
 
 
+def world(f):
+    """What is behind the person: the street, flat red or white paper."""
+    return 'white' if f / FPS >= WIDE[1] else 'street' if shot(f) <= 1 else 'red'
+
+
+def fix_matte(i, al):
+    """A place for a clip's own repairs to the matte of source frame i."""
+    return al
+
+
 def comp_frame(f):
-    k, i = shot(f), src_index(f)
+    k, i, w = shot(f), src_index(f), world(f)
     s, tx, ty = camera(f)
     M = np.array([[s, 0, tx], [0, s, ty]], np.float32)
     im = cv2.imread(os.path.join(A.work, 'src', f'{i + 1:04d}.jpg'))
     al = cv2.imread(os.path.join(A.work, 'alpha', f'{i + 1:04d}.png'), 0)
     im = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101).astype(np.float32)
+    al = fix_matte(i, al)
+    n, lab, box, _ = cv2.connectedComponentsWithStats((al > 20).astype(np.uint8))      # drop loose specks
+    for j in range(1, n):
+        if box[j, cv2.CC_STAT_AREA] < 0.01 * box[1:, cv2.CC_STAT_AREA].max():
+            al[lab == j] = 0
     al = cv2.warpAffine(al, M, (W, H), flags=cv2.INTER_CUBIC, borderValue=0).astype(np.float32) / 255
     al = sstep(al, 0.12, 0.92).astype(np.float32)
     d = os.path.join(A.work, 'layers')
     back = cv2.imread(os.path.join(d, f'b_{f:04d}.png'), cv2.IMREAD_UNCHANGED)
     front = cv2.imread(os.path.join(d, f'f_{f:04d}.png'), cv2.IMREAD_UNCHANGED)
     fine = noise(1000 + f, 1.0)
-    if f / FPS >= WIDE[1]:
+    if w == 'white':
         base = np.full((H, W, 3), 255, np.float32)
     elif A.street == 'real':
         base = street(f, im if k <= 1 else plate(f), fine)
     else:
-        base = grade_print(im, noise(5000 + f // 3, 2.2)) if k <= 1 else np.full((H, W, 3), REDC, np.float32)
+        base = grade_print(im, noise(5000 + f // 3, 2.2)) if w == 'street' else np.full((H, W, 3), REDC, np.float32)
     c = over(base, back)
-    if k >= 2:                                 # the cut-out gets a paper edge
+    if k in FLAT:                              # the cut-out gets a paper edge
         e = cv2.GaussianBlur(cv2.dilate(al, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23))), (0, 0), 1.6)
         e = sstep(e, 0.35, 0.65)[..., None]
         c = c * (1 - e) + 255.0 * e
@@ -751,7 +772,7 @@ def run(*a):
 def prep():
     d = os.path.join(A.work, 'src')
     os.makedirs(d, exist_ok=True)
-    run('ffmpeg', '-v', 'error', '-y', '-ss', T0, '-t', 12.8, '-i', A.video, '-vf', f'fps={FPS}', '-q:v', 2, f'{d}/%04d.jpg')
+    run('ffmpeg', '-v', 'error', '-y', '-ss', T0, '-t', (LAST_SRC + 2) / FPS, '-i', A.video, '-vf', f'fps={FPS}', '-q:v', 2, f'{d}/%04d.jpg')
     run('ffmpeg', '-v', 'error', '-y', '-i', A.video, '-ac', 1, '-ar', 48000, os.path.join(A.work, 'a48.wav'))
 
 
@@ -820,21 +841,12 @@ def voice():
 
 # ---------------------------------------------------------------------------
 # music and effects
-def audio(path):
-    """109 bpm in D major: the cuts fall on the beat (3.30 s, 6.60 s), a drop for "your idea", the
-    logo on the downbeat; pops, pencil and bells on the drawings; the voice on top; the sting."""
-    from scipy import signal
-    kit = B.audio_kit(71)
-    au, sr, rng = kit.au, kit.SR, kit.rng
-    hz, pad, key, sub, bloop, swish = kit.hz, kit.pad, kit.key, kit.sub, kit.bloop, kit.swish
+def bed(kit, beat, bars, hold):
+    """Chords, keys, bass and drums; `hold` = (first, last) beat where the drums hold their breath."""
+    au, sr, pad, key, sub = kit.au, kit.SR, kit.pad, kit.key, kit.sub
     total = LEN + 3.0
-    n = int(total * sr)
-    N = n + 3 * sr
+    N = int(total * sr) + 3 * sr
     mus, mwet, drums, fx, fwet = (au.Bus(N) for _ in range(5))
-    beat = 0.55
-    bars = [(0.0, 38, [54, 57, 61, 64], [74, 78, 81, 78]), (4 * beat, 47, [54, 57, 61, 62], [71, 74, 78, 74]),
-            (8 * beat, 43, [55, 59, 62, 66], [67, 71, 74, 78]), (12 * beat, 38, [54, 57, 61, 64], [74, 78, 81, 86]),
-            (16 * beat, 43, [55, 59, 62, 66], [67, 74, 78, 74]), (LEN, 38, [54, 57, 61, 64], [])]
     for j, (c0, bm, pm, arp) in enumerate(bars):
         c1 = bars[j + 1][0] if j + 1 < len(bars) else total
         q = pad(pm, c1 - c0, 0.12)
@@ -848,12 +860,12 @@ def audio(path):
             g = 0.10 if k % 2 == 0 else 0.065
             mus.add(ky, t0, g, -0.3 + 0.6 * (k % 2))
             mwet.add(ky, t0, g * 0.5)
-            if k in (0, 3, 6) and not 10 * beat <= t0 < 12 * beat - 0.01:     # bass
+            if k in (0, 3, 6) and not (hold[0] - 1) * beat <= t0 < hold[1] * beat - 0.01:     # bass
                 mus.add(sub(bm, 0.30), t0, 0.26)
     k = 0
     while k * beat < LEN - 0.3:
         t0 = k * beat
-        if not 11 <= k < 12:                   # the beat holds its breath before the red
+        if not hold[0] <= k < hold[1]:
             if k % 2 == 0:
                 drums.add(au.kick(0.4, 125, 46), t0, 0.40)
             else:
@@ -862,6 +874,20 @@ def audio(path):
             if k % 4 == 3:
                 drums.add(au.kick(0.3, 115, 46), t0 + beat / 2, 0.24)
         k += 1
+    return mus, mwet, drums, fx, fwet
+
+
+def audio(path):
+    """109 bpm in D major: the cuts fall on the beat (3.30 s, 6.60 s), a drop for "your idea", the
+    logo on the downbeat; pops, pencil and bells on the drawings; the voice on top; the sting."""
+    kit = B.audio_kit(71)
+    au = kit.au
+    hz, bloop, swish = kit.hz, kit.bloop, kit.swish
+    beat = 0.55
+    bars = [(0.0, 38, [54, 57, 61, 64], [74, 78, 81, 78]), (4 * beat, 47, [54, 57, 61, 62], [71, 74, 78, 74]),
+            (8 * beat, 43, [55, 59, 62, 66], [67, 71, 74, 78]), (12 * beat, 38, [54, 57, 61, 64], [74, 78, 81, 86]),
+            (16 * beat, 43, [55, 59, 62, 66], [67, 74, 78, 74]), (LEN, 38, [54, 57, 61, 64], [])]
+    mus, mwet, drums, fx, fwet = bed(kit, beat, bars, hold=(11, 12))
 
     def bell(m, t0, g, pan=0.0, d=1.6):
         q = au.bell(hz(m), d)
@@ -903,6 +929,15 @@ def audio(path):
     fx.add(au.tek(0.05, 1.6), TAP, 0.14, -0.2)
     bell(93, TAP + 0.03, 0.08, -0.1)
     fx.add(swish(0.34, 2600, 350), LEN - 0.32, 0.12)
+    mixdown(path, kit, mus, mwet, drums, fx, fwet)
+
+
+def mixdown(path, kit, mus, mwet, drums, fx, fwet):
+    """The voice on top of the bed and the effects, then the logo sting."""
+    from scipy import signal
+    au, sr = kit.au, kit.SR
+    total = LEN + 3.0
+    n = int(total * sr)
     irL, irR = au.reverb_ir(1.8, 0.6)
     L = mus.L[:n] + 0.8 * signal.fftconvolve(mwet.L, irL)[:n]
     R = mus.R[:n] + 0.8 * signal.fftconvolve(mwet.R, irR)[:n]

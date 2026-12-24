@@ -1,0 +1,899 @@
+#!/usr/bin/env python3
+"""Talking-head reel: a phone clip of someone talking to the camera, cut and dressed in the brand.
+
+What it does to the clip:
+  cut     keeps only the CUTS below (false starts, fillers and pauses go), 30 fps
+  filter  the person in clean black and white, the street behind them in the red / black / pink print
+  motion  punch-ins on the cuts, drawings behind the person that land on the words, word-by-word captions
+  world   for the last two sentences the street is replaced by the brand's flat red, then white paper
+  sound   voice denoised, evened out and lifted, a light beat ducked under it, the logo sting at the end
+
+The clip itself (somebody's face) and the finished reel stay out of the repository: pass --video and --out.
+
+  python3 make_talk_reel.py --video CLIP.mp4 --fonts DIR --work DIR --out REEL.mp4 --step prep     # frames + sound
+  python3 make_talk_reel.py ... --step matte --rvm rvm_resnet50_fp32.torchscript   # person mattes (needs torch)
+  python3 make_talk_reel.py ... --step voice --denoiser deep-filter            # DeepFilterNet binary
+  python3 make_talk_reel.py ... --step layers,comp,mux
+"""
+import argparse
+import glob
+import json
+import math
+import multiprocessing as mp
+import os
+import subprocess
+import sys
+import wave
+
+import cv2
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import build as B  # noqa: E402
+from build import (chat_bubble, disc, ease_back, ease_io, ease_out, page, ramp, reveal_lines,  # noqa: E402
+                   rrect, svg_layer, text_width)
+from kadash import (BLACK, RED, WHITE, Blob, P, arc, cubic, dots_svg, join, make_harm, path_d,  # noqa: E402
+                    pencil_arc, seg, spray, stamp_parts, star_polygon, wobble)
+
+W, H, FPS = 1080, 1920, 30
+T0, LAST_SRC = 7.0, 384                                  # the extracted frames start here (s in the clip)
+CUTS = [(7.42, 99), (11.32, 102), (15.09, 51), (17.50, 74)]     # (start in the clip, frames kept)
+STARTS = [sum(n for _, n in CUTS[:k]) for k in range(len(CUTS) + 1)]
+NF = STARTS[-1]
+LEN = NF / FPS
+
+
+def o(src):
+    """Clip time -> reel time."""
+    for k, (a, n) in enumerate(CUTS):
+        if src < a + n / FPS + 1e-6:
+            return STARTS[k] / FPS + max(0.0, src - a)
+    return LEN
+
+
+def shot(f):
+    k = int(np.searchsorted(STARTS, f, side='right') - 1)
+    return min(k, len(CUTS) - 1)
+
+
+def src_index(f):
+    k = shot(f)
+    return min(LAST_SRC, int(round((CUTS[k][0] - T0) * FPS)) + int(f - STARTS[k]))
+
+
+# captions: phrases of (word, when it is said in the clip); the last number is when the phrase leaves
+CAPS = [([('إذا', 7.46), ('انت', 7.58), ('صاحب', 7.70), ('مشروع', 7.95)], 8.24),
+        ([('وتفكر', 8.24), ('تسوي', 8.58), ('Website', 8.86)], 9.16),
+        ([('أو', 9.16), ('Dashboard', 9.28), ('خاص', 9.72), ('بيك', 9.92)], 10.08),
+        ([('وبمشروعك', 10.08)], 10.72),
+        ([('تقدر', 11.32), ('تحجز', 11.55), ('موعد', 11.79), ('ويانا', 12.01)], 12.32),
+        ([('ورح', 12.32), ('نتناقش', 12.67), ('إحنا', 13.06), ('وياك', 13.25)], 13.54),
+        ([('ونفتهم', 13.54), ('من', 13.87), ('خلال', 13.95), ('فكرتك', 14.19)], 14.72),
+        ([('ونحول', 15.09), ('هذه', 15.36), ('الفكرة', 15.50)], 15.92),
+        ([('إلى', 15.92), ('Website', 16.00), ('خاص', 16.36), ('بيك', 16.60)], 16.79),
+        ([('إحنا', 17.50), ('كدش', 17.74)], 18.10),
+        ([('احجز', 18.10), ('من', 18.34), ('خلال', 18.42), ('اللينك', 18.60)], 18.84),
+        ([('الموجود', 18.84), ('بالبايو', 19.20)], 19.72)]
+CAP_Y, CAP_SIZE = 1420, 80
+
+# the red print / black-and-white filter
+BLK, REDC, PINKC = np.array([7, 7, 11.0]), np.array([38, 29, 217.0]), np.array([207, 211, 245.0])
+
+
+# ---------------------------------------------------------------------------
+# where the person is, and the virtual camera
+def track():
+    p = os.path.join(A.work, 'track.npz')
+    if os.path.exists(p):
+        z = np.load(p)
+        return z['cx'], z['top']
+    from scipy.ndimage import gaussian_filter1d
+    cx, top = [], []
+    for q in sorted(glob.glob(os.path.join(A.work, 'alpha', '*.png'))):
+        a = cv2.imread(q, 0) > 127
+        y0 = np.nonzero(a.sum(1) > 20)[0][0]
+        xs = np.nonzero(a[y0:y0 + 130])[1]
+        cx.append(np.median(xs))
+        top.append(y0)
+    cx, top = np.array(cx, float), np.array(top, float)
+    # smooth inside each shot only, so the cuts stay hard
+    scx, stop = cx.copy(), top.copy()
+    for s_, n in CUTS:
+        i0 = int(round((s_ - T0) * FPS))
+        sl = slice(i0, min(len(cx), i0 + n))
+        scx[sl], stop[sl] = gaussian_filter1d(cx[sl], 5, mode='nearest'), gaussian_filter1d(top[sl], 7, mode='nearest')
+    np.savez(p, cx=scx, top=stop)
+    return scx, stop
+
+
+def camera(f):
+    """Affine of the clip on the reel: (scale, tx, ty); screen = scale * clip + t."""
+    t, k, i = f / FPS, shot(f), src_index(f)
+    cx, top = CX[i], TOP[i]
+    u = t - STARTS[k] / FPS
+    if k == 0:                              # street: snap back from a close-up, then a slow push
+        z = 1.12 + 0.34 * (1 - ease_out(ramp(u, 0, 0.42))) + 0.05 * ramp(u, 0.4, 3.4)
+    elif k == 1:
+        z = 1.20 + 0.14 * (1 - ease_out(ramp(u, 0, 0.30))) + 0.05 * ramp(u, 0.3, 3.4)
+    if k <= 1:
+        s = 1.5 * z
+        tx = np.clip(560 - cx * s, W - 720 * s, 0)
+        ty = np.clip(430 - top * s, H - 1280 * s, 0)
+        return s, float(tx), float(ty)
+    # flat worlds: the cut-out, held steady by its head
+    if k == 2:
+        s, hx, hy = 1.52, 372, 520
+        g = ease_out(ramp(u, 0, 0.4))
+        s0, hx0, hy0 = LAST_B
+        s, hx, hy = s0 + (s - s0) * g, hx0 + (hx - hx0) * g, hy0 + (hy - hy0) * g
+        s *= 1 + 0.03 * ramp(u, 0.4, 1.7)
+    else:
+        g = ease_out(ramp(u, 0, 0.4))
+        s, hx, hy = 1.52 + (1.42 - 1.52) * g, 372 + (540 - 372) * g, 520 + (742 - 520) * g
+        q = ramp(t, LEN - 0.30, LEN - 0.03)
+        hy += 1300 * q ** 2.2
+    return s, float(hx - CX_RAW(i) * s), float(hy - top * s)
+
+
+def CX_RAW(i):
+    return CX[i]
+
+
+def head(f):
+    s, tx, ty = camera(f)
+    i = src_index(f)
+    return CX[i] * s + tx, TOP[i] * s + ty, s
+
+
+# ---------------------------------------------------------------------------
+# drawings: local coordinates round (0, 0); each returns a list of
+# dict(d=points, w=stroke width or 0, c=colour, f=fill or None, g=group, closed=bool)
+def ln(p, g=0, w=8.0, c=BLACK, f=None, closed=False):
+    return dict(d=np.asarray(p, float), w=w, c=c, f=f, g=g, closed=closed)
+
+
+def wob(p, rng, closed=False, amp=0.9):
+    return wobble(np.asarray(p, float), rng, amp, 70.0, closed=closed, step=3.0)
+
+
+def art_browser(rng):
+    a = [ln(wob(seg(P(-232, -112), P(232, -112)), rng), 0)]
+    a += [ln(disc(x, -150, 10), 0, 0, f=RED if k == 0 else BLACK, closed=True) for k, x in enumerate((-196, -160, -124))]
+    a += [ln(wob(rrect(-80, -170, 205, -130, 19), rng, True, 0.5), 0, 6, closed=True)]
+    a += [ln(wob(seg(P(205, -62), P(48, -62)), rng), 1, 17), ln(wob(seg(P(205, -20), P(92, -20)), rng), 1, 17),
+          ln(wob(rrect(92, 22, 208, 72, 24), rng, True, 0.5), 2, 0, f=RED, closed=True)]
+    a += [ln(wob(rrect(-205, -78, 12, 74, 14), rng, True, 0.6), 3, closed=True),
+          ln(wob([[-196, 58], [-138, -18], [-100, 28], [-66, -8], [2, 60]], rng, amp=0.6), 3),
+          ln(disc(-40, -42, 15), 3, 0, f=RED, closed=True)]
+    a += [ln(wob(rrect(x, 104, x + 120, 158, 12), rng, True, 0.5), 4 + k, 7, closed=True)
+          for k, x in enumerate((88, -60, -208))]
+    return a
+
+
+def art_dash(rng, grow=1.0):
+    a = [ln(wob(seg(P(-215, 158), P(215, 158)), rng), 0)]
+    for k, h in enumerate((70, 112, 92, 150, 196)):
+        x = -190 + 62 * k
+        hh = max(4.0, h * ease_back(min(1.0, max(0.0, grow * 1.9 - 0.18 * k))) if grow < 1 else h)
+        a.append(ln(wob(rrect(x, 158 - hh, x + 40, 158, min(8, hh / 2)), rng, True, 0.5), 0, 0,
+                    f=RED if k == 4 else BLACK, closed=True))
+    a += [ln(wob(seg(P(210, -142), P(70, -142)), rng), 2, 17), ln(wob(seg(P(210, -102), P(120, -102)), rng), 2, 12)]
+    line = wob([[-205, -40], [-140, -84], [-84, -58], [-16, -128], [30, -150]], rng, amp=0.6)
+    a += [ln(line, 3, 9, RED), ln(np.array([[2, -156], [32, -151], [22, -122]], float), 4, 9, RED)]
+    return a
+
+
+def art_calendar(rng):
+    a = [ln(wob(seg(P(-188, -84), P(188, -84)), rng), 0, 9)]
+    a += [ln(wob(seg(P(x, -196), P(x, -146)), rng), 0, 13) for x in (-92, 92)]
+    a += [ln(wob(seg(P(62, -115), P(-62, -115)), rng), 0, 13)]
+    n = 0
+    for r in range(4):
+        for c in range(5):
+            x, y = 140 - 70 * c, -38 + 60 * r
+            if (r, c) in ((3, 4), (3, 3)):
+                continue
+            a.append(ln(disc(x, y, 11), 1 + r, 0, f=BLACK, closed=True))
+            n += 1
+    b = Blob(0, 22, 50, 46, 2.0, 0.1, make_harm(rng, 0.05, 0.002))
+    a.append(ln(b.outline(60), 6, 0, f=RED, closed=True))
+    a.append(ln(wob([[22, 6], [-5, 38], [-24, 20]][::-1], rng, amp=0.4), 7, 11, WHITE))
+    return a
+
+
+def art_bulb(rng):
+    c = P(0, -34)
+    glass = join(seg(P(-34, 74), P(-40, 52)), arc(c, 92, 92, math.radians(116), math.radians(424), 80),
+                 seg(P(40, 52), P(34, 74)))
+    a = [ln(wob(glass, rng), 0, 9)]
+    a += [ln(wob(seg(P(-34, 92), P(34, 92)), rng), 1, 10), ln(wob(seg(P(-26, 114), P(26, 114)), rng), 1, 10)]
+    a += [ln(wob(star_polygon(0, -36, 50), rng, True, 0.4), 2, 0, f=RED, closed=True)]
+    return a
+
+
+# the site sketched on the red, then built (screen coordinates)
+SITE = (540, 800, 452, 512, 6.5, 0.0)
+SX0, SY0, SX1, SY1 = 96, 296, 984, 1306
+
+
+def art_site(rng):
+    """[(line, group)] of the big page the person stands in; groups come in one after the other."""
+    a = [ln(wob(seg(P(SX0 + 44, 398), P(SX1 - 40, 398)), rng), 0, 9)]
+    a += [ln(disc(x, 348, 13), 0, 0, f=RED if k == 0 else BLACK, closed=True) for k, x in enumerate((164, 206, 248))]
+    a += [ln(wob(rrect(310, 322, 925, 374, 25), rng, True, 0.6), 0, 7, closed=True)]
+    a += [ln(wob(seg(P(925, 478), P(610, 478)), rng), 1, 26), ln(wob(seg(P(925, 540), P(690, 540)), rng), 1, 26),
+          ln(wob(seg(P(925, 604), P(640, 604)), rng), 2, 11), ln(wob(seg(P(925, 640), P(700, 640)), rng), 2, 11)]
+    a += [ln(wob(rrect(694, 690, 930, 772, 40), rng, True, 0.7), 3, 0, f=RED, closed=True),
+          ln(wob(seg(P(870, 731), P(754, 731)), rng, amp=0.5), 3, 13, WHITE)]
+    a += [ln(wob(rrect(770, 850, 932, 1006, 18), rng, True, 0.7), 4, 9, closed=True),
+          ln(wob([[782, 990], [826, 926], [858, 962], [884, 936], [922, 992]], rng, amp=0.5), 4, 8),
+          ln(disc(886, 892, 13), 4, 0, f=RED, closed=True)]
+    a += [ln(wob(rrect(770, 1040, 932, 1196, 18), rng, True, 0.7), 5, 9, closed=True),
+          ln(wob(star_polygon(851, 1118, 46), rng, True, 0.4), 5, 0, f=RED, closed=True)]
+    return a
+
+
+def svg_lines(items, times=None, t=0.0, pop=True, dur=0.22, reveal=None):
+    """Items as SVG; groups pop in at times[g] (or all shown), reveal = fraction drawn."""
+    out = []
+    for q in items:
+        d, k = q['d'], 1.0
+        if times is not None:
+            tg = times[min(q['g'], len(times) - 1)]
+            p = ramp(t, tg, tg + dur)
+            if p <= 0:
+                continue
+            if q['f'] is None and not q['closed']:
+                r = reveal_lines([d], ease_out(p))
+                if not r:
+                    continue
+                d = r[0]
+            else:
+                k = ease_back(p) if pop else 1.0
+        c = d.mean(0)
+        if k != 1.0:
+            d = c + (d - c) * k
+        st = (f'stroke="{q["c"]}" stroke-width="{q["w"]:.1f}" stroke-linecap="round" stroke-linejoin="round"'
+              if q['w'] else 'stroke="none"')
+        out.append(f'<path d="{path_d(d, q["closed"])}" fill="{q["f"] or "none"}" {st}/>')
+    return ''.join(out)
+
+
+def group(inner, cx, cy, k=1.0, rot=0.0):
+    return f'<g transform="translate({cx:.1f} {cy:.1f}) rotate({rot:.2f}) scale({k:.4f})">{inner}</g>' if k > 0.01 else ''
+
+
+# ---------------------------------------------------------------------------
+# the white paper shape that travels from drawing to drawing behind the person
+BROWSER = (748, 566, 300, 236, 5.0, 0.02)
+DASH = (312, 566, 290, 240, 5.0, -0.02)
+CAL = (272, 540, 236, 246, 5.0, -0.03)
+TALK = (766, 520, 262, 160, 3.4, 0.02)
+BULB = (270, 520, 186, 186, 2.0, 0.0)
+MOVES = [(o(8.42), o(8.76), 'SUN', BROWSER), (o(9.14), o(9.46), BROWSER, DASH),
+         (o(11.32), o(11.62), DASH, CAL), (o(12.36), o(12.70), CAL, TALK), (o(13.56), o(13.88), TALK, BULB)]
+ARTS = [('browser', o(8.70), o(9.12)), ('dash', o(9.40), o(11.30)), ('cal', o(11.56), o(12.34)),
+        ('talk', o(12.62), o(13.52)), ('bulb', o(13.82), o(15.16))]
+SCALE = dict(browser=1.14, dash=1.12, cal=1.10, talk=1.1)
+FLOOD = (o(14.36), o(14.70))                   # "your idea": the bulb floods the street with red
+SITE_IN = o(15.98)                             # "Website": the sketch becomes a page
+WIDE = (o(16.72), o(16.72) + 0.28)             # the page fills the screen
+LOGO = o(17.66)
+CARD = (o(18.06), o(18.42))                    # the logo becomes the profile picture
+LINK = o(18.56)
+TAP = o(19.22)
+
+
+def sun(f):
+    x, y, s = head(f)
+    return (x, y + 150 * s / 1.7, 318, 306, 2.0, 0.0)
+
+
+def lerp_shape(a, b, p):
+    g = ease_io(p)
+    q = [u + (v - u) * g for u, v in zip(a, b)]
+    m = math.sin(math.pi * p)                  # stretch along the way
+    d = np.array([b[0] - a[0], b[1] - a[1]], float)
+    n = np.linalg.norm(d) + 1e-6
+    q[2] *= 1 + 0.22 * m * abs(d[0]) / n
+    q[3] *= 1 - 0.22 * m * abs(d[0]) / n
+    return q
+
+
+def paper_shape(f):
+    t = f / FPS
+    pop = ease_back(ramp(t, -0.10, 0.24), 1.4)
+    cur = sun(f)
+    if t < MOVES[0][0]:
+        c = list(cur)
+        c[2] *= max(0.0, pop)
+        c[3] *= max(0.0, pop)
+        return c
+    for a, b, s0, s1 in MOVES:
+        if t >= a:
+            cur = lerp_shape(sun(f) if s0 == 'SUN' else s0, s1, ramp(t, a, b))
+    return cur
+
+
+def layer_back(f, st):
+    """Everything behind the person (transparent where the street shows)."""
+    t, k = f / FPS, shot(f)
+    v = (f // 3) % 3
+    harm, art = st[v]['harm'], st[v]['art']
+    out = ''
+    if k <= 1:
+        shp = paper_shape(f)
+        if t >= FLOOD[0]:                      # the red runs out of the bulb
+            r = 60 + 1900 * ease_io(ramp(t, *FLOOD)) ** 1.15
+            out += f'<path d="{path_d(Blob(shp[0], shp[1], r, r, 2.0, 0.0, harm).outline(), True)}" fill="{RED}"/>'
+        if shp[2] > 8:
+            bl = Blob(*shp[:6], harm)
+            rng = np.random.default_rng(40 + v)
+            m = spray(rng, bl, math.radians(205), 90, 0.30, 26, 1.7) + spray(rng, bl, math.radians(20), 60, 0.25, 22, 1.7)
+            out += dots_svg(m, BLACK)
+            out += f'<path d="{path_d(bl.outline(), True)}" fill="{WHITE}"/>'
+            if t < MOVES[0][0]:
+                for a0, sp, mu in ((math.radians(200), 1.1, 1.10), (math.radians(-60), 0.8, 1.08)):
+                    pa = pencil_arc(rng, bl, a0, sp * ramp(t, 0.25, 0.6) + 0.01, mu)
+                    out += f'<path d="{path_d(pa)}" fill="none" stroke="{WHITE}" stroke-width="5" stroke-linecap="round"/>'
+        for name, a, b in ARTS:
+            if not a <= t < b:
+                continue
+            ko = 1 - ramp(t, b - 0.10, b) if name != 'bulb' else 1.0
+            sw = 1.6 * math.sin(2.3 * t)
+            if name == 'browser':
+                inner = svg_lines(art['browser'], [a + 0.03 * g for g in range(7)], t, dur=0.16)
+            elif name == 'dash':
+                inner = svg_lines(art_dash(np.random.default_rng(300 + v), ramp(t, a, a + 0.75)),
+                                  [a, a + 0.12, a + 0.05, a + 0.35, a + 0.6], t, dur=0.25)
+            elif name == 'cal':
+                inner = svg_lines(art['cal'], [a, a + 0.03, a + 0.07, a + 0.11, a + 0.15, a, o(11.84), o(11.92)], t, dur=0.16)
+            elif name == 'talk':
+                inner = ''
+                for j in range(3):
+                    y = -26 * max(0.0, math.sin(2 * math.pi * (1.7 * (t - a) - 0.16 * j)))
+                    kk = ease_back(ramp(t, a + 0.05 * j, a + 0.05 * j + 0.18))
+                    inner += f'<circle cx="{84 - 84 * j}" cy="{y:.1f}" r="{25 * max(0, kk):.1f}" fill="{RED if j == 0 else BLACK}"/>'
+            else:
+                inner = svg_lines(art['bulb'], [a, a + 0.12, o(14.21)], t, dur=0.2)
+            out += group(inner, shp[0], shp[1], max(0.0, ko) * SCALE.get(name, 1.0), sw)
+        # the first bubble's tail, and the answer
+        if o(12.62) <= t < o(13.56):
+            g = ease_out(ramp(t, o(12.62), o(12.78))) * (1 - ramp(t, o(13.46), o(13.56)))
+            x, y = TALK[0] + 130, TALK[1] + 122
+            tail = np.array([[x - 62, y], [x + 40, y - 34], [x + 20 + 34 * g, y + 78 * g]])
+            out += f'<path d="{path_d(wobble(tail, np.random.default_rng(60 + v), 0.8, 60, closed=True), True)}" fill="{WHITE}"/>'
+            g2 = ease_back(ramp(t, o(13.06), o(13.28))) * (1 - ramp(t, o(13.44), o(13.56)))
+            if g2 > 0.02:
+                b2 = chat_bubble(-150, -62, 150, 62, 'l', np.random.default_rng(70 + v))
+                inner = f'<path d="{path_d(b2, True)}" fill="{RED}" stroke="{WHITE}" stroke-width="9" stroke-linejoin="round"/>'
+                rg = np.random.default_rng(80 + v)
+                inner += svg_lines([ln(wob(seg(P(104, -18), P(-60, -18)), rg), 0, 13, WHITE),
+                                    ln(wob(seg(P(104, 20), P(10, 20)), rg), 0, 13, WHITE)])
+                out += group(inner, 846, 792, 1.15 * g2, 3)
+        if o(14.21) <= t:                      # the bulb lights up
+            p = ramp(t, o(14.21), o(14.45))
+            for j in range(12):
+                th = 2 * math.pi * j / 12 + 0.12
+                r0, r1 = 214 + 26 * ease_out(p), 214 + 26 * ease_out(p) + 54 * math.sin(math.pi * min(1, 0.25 + 0.6 * p))
+                q = wob(seg(P(shp[0] + r0 * math.cos(th), shp[1] + r0 * math.sin(th)),
+                            P(shp[0] + r1 * math.cos(th), shp[1] + r1 * math.sin(th))), np.random.default_rng(90 + v + j))
+                out += f'<path d="{path_d(q)}" fill="none" stroke="{WHITE}" stroke-width="10" stroke-linecap="round"/>'
+        return out
+    if k == 2 or t < WIDE[1]:                  # flat red: the idea is sketched, then it is a site
+        t2 = STARTS[2] / FPS
+        out += f'<rect width="{W}" height="{H}" fill="{RED}"/>'
+        g = ease_io(ramp(t, t2 + 0.04, t2 + 0.32))
+        if g < 1:                              # the bulb flies into the page
+            r = BULB[2] * (1 - g)
+            x, y = BULB[0] + (700 - BULB[0]) * g, BULB[1] + (560 - BULB[1]) * g
+            bl = Blob(x, y, max(r, 1), max(r, 1), 2.0, 0.0, harm)
+            out += f'<path d="{path_d(bl.outline(), True)}" fill="{WHITE}"/>'
+            out += group(svg_lines(art['bulb']), x, y, 1 - g)
+        frame = [ln(wob(rrect(SX0, SY0, SX1, SY1, 60), np.random.default_rng(500 + v), True), closed=False)]
+        sk = [q['d'] if not q['closed'] else np.vstack([q['d'], q['d'][:1]]) for q in frame + art['site']]
+        if t < SITE_IN + 0.12:                 # dashed white sketch
+            for q in reveal_lines(sk, ease_io(ramp(t, t2 + 0.06, SITE_IN - 0.10)) ** 0.8):
+                out += (f'<path d="{path_d(q)}" fill="none" stroke="{WHITE}" stroke-width="8" stroke-linecap="round" '
+                        f'stroke-dasharray="20 24 28 22 14 26"/>')
+        p = ramp(t, SITE_IN - 0.02, SITE_IN + 0.24)
+        if p > 0:
+            e = ease_back(p, 1.3)
+            w = ease_io(ramp(t, *WIDE))
+            bl = Blob(540, 800 + 160 * w, SITE[2] * e * (1 + 2.2 * w), SITE[3] * e * (1 + 2.6 * w), SITE[4], 0.0, harm)
+            out += f'<path d="{path_d(bl.outline(), True)}" fill="{WHITE}"/>'
+            if w < 1:
+                tm = [SITE_IN + 0.10 + 0.07 * j for j in range(7)]
+                inner = svg_lines(art['site'], tm, t, dur=0.2)
+                kk = 1 + 1.1 * w
+                out += (f'<g opacity="{1 - ramp(w, 0.1, 0.7):.3f}" transform="translate({540 * (1 - kk):.1f} {800 * (1 - kk):.1f}) '
+                        f'scale({kk:.4f})">{inner}</g>')
+        if t < WIDE[1]:
+            return out
+    # white paper: the logo, then the profile with the link
+    out = f'<rect width="{W}" height="{H}" fill="{WHITE}"/>'
+    end = 1 - ease_io(ramp(t, LEN - 0.28, LEN - 0.05))
+    return out + ('' if t >= CARD[1] and end <= 0.01 else logo_and_card(t, v, harm, end))
+
+
+def logo_and_card(t, v, harm, end):
+    out = ''
+    c = ease_io(ramp(t, *CARD))
+    if t >= LOGO and c < 1:                    # the stamp, writing itself
+        u = t - LOGO
+        body, _ = stamp_parts(blob_scale=max(0.02, ease_back(ramp(u, 0, 0.22), 1.6)) if c == 0 else 1.0,
+                              reveal=ramp(u, 0.02, 0.26), ndots=int(3 * ramp(u, 0.2, 0.34) + 0.01),
+                              spray_frac=ramp(u, 0.16, 0.3) * (c == 0), arc_frac=ramp(u, 0.16, 0.3) * (c == 0),
+                              boil=100 + v, name_seed=300 + v, amp=1.5, uid=900 + v)
+        k = 1.06 + (0.20 - 1.06) * c
+        x, y = 540 + (836 - 540) * c, 470 + (372 - 470) * c
+        out += (f'<g opacity="{1 - ramp(c, 0.55, 0.95):.3f}" transform="translate({x - 500 * k:.1f} {y - 500 * k:.1f}) '
+                f'scale({k:.4f})">{body}</g>')
+    if t < CARD[0] + 0.08:
+        return out
+    rng = np.random.default_rng(700 + v)
+    inner = ''
+    cp = ease_out(ramp(t, CARD[0] + 0.05, CARD[1] + 0.02))
+    frame = wob(rrect(116, 246, 964, 690, 54), rng, True)
+    frame = np.vstack([frame, frame[:1]])
+    for q in reveal_lines([frame], cp):
+        inner += f'<path d="{path_d(q)}" fill="none" stroke="{BLACK}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+    ap = ease_back(ramp(t, CARD[0] + 0.20, CARD[1] + 0.06), 1.4)
+    if ap > 0.02:                              # the profile picture: the star on red
+        bl = Blob(836, 372, 88 * ap, 88 * ap, 2.0, 0.0, harm)
+        inner += f'<path d="{path_d(bl.outline(), True)}" fill="{RED}"/>'
+        inner += f'<path d="{path_d(star_polygon(836, 372, 54 * ap, 0.25 * math.sin(3 * t)), True)}" fill="{BLACK}"/>'
+        inner += f'<circle cx="{836 + 16 * ap:.1f}" cy="{372 - 16 * ap:.1f}" r="{6 * ap:.1f}" fill="{WHITE}"/>'
+    p = ease_back(ramp(t, LINK, LINK + 0.22), 1.5)
+    if p > 0.02:                               # the link
+        press = 1 - 0.06 * math.sin(math.pi * ramp(t, TAP - 0.03, TAP + 0.17))
+        r = wob(rrect(-366, -62, 366, 62, 58), rng, True)
+        lk = f'<path d="{path_d(r, True)}" fill="{RED}"/>'
+        for s_ in (-1, 1):                     # chain
+            q = wob(rrect(-24, -13, 24, 13, 13), rng, True, 0.3)
+            lk += (f'<g transform="translate({-268 + 17 * s_} {-9 * s_}) rotate(-32)"><path d="{path_d(q, True)}" fill="none" '
+                   f'stroke="{WHITE}" stroke-width="9" stroke-linejoin="round"/></g>')
+        inner += group(lk, 540, 584, p * press)
+    r = ramp(t, TAP, TAP + 0.42)
+    if 0 < r < 1:
+        inner += (f'<circle cx="262" cy="592" r="{26 + 130 * ease_out(r):.1f}" fill="none" stroke="{BLACK}" '
+                  f'stroke-width="{12 * (1 - r) + 1:.1f}"/>')
+    return out + group(f'<g transform="translate(-540 -470)">{inner}</g>', 540, 470, end)
+
+
+def texts_back(f):
+    """Live text that sits on the profile card."""
+    t = f / FPS
+    if t < CARD[0]:
+        return ''
+    end = 1 - ease_io(ramp(t, LEN - 0.28, LEN - 0.05))
+    h = ''
+
+    def put(txt, right, y, size, wt, col, t0, width=600, align='right', ltr=False):
+        p = ramp(t, t0, t0 + 0.2)
+        if p <= 0 or end < 0.05:
+            return ''
+        k = ease_back(p) * end
+        x = 540 + (right - 540) * end
+        yy = 470 + (y - 470) * end
+        return (f'<div class="abs" style="right:{W - x:.1f}px;top:{yy - size:.1f}px;height:{2 * size}px;line-height:{2 * size}px;'
+                f'width:{width}px;text-align:{align};white-space:nowrap;font-size:{size}px;font-weight:{wt};color:{col};'
+                f'{"direction:ltr;" if ltr else ""}transform-origin:{align} center;transform:scale({k:.3f})">{txt}</div>')
+    h += put('kadash.iq', 716, 340, 62, 700, BLACK, CARD[0] + 0.24, ltr=True)
+    h += put('مواقع ومتاجر وأنظمة', 716, 412, 38, 400, BLACK, CARD[0] + 0.32)
+    h += put('احجز موعدك', 540 + 300, 580, 56, 700, WHITE, LINK + 0.05)
+    return h
+
+
+def layer_front(f, st):
+    """Captions, and the cursor on the site."""
+    t, k = f / FPS, shot(f)
+    v = (f // 3) % 3
+    harm = st[v]['harm']
+    svg, html = '', ''
+    ct = (SITE_IN + 0.18, SITE_IN + 0.52)
+    if ct[0] <= t < WIDE[0] + 0.1:             # the cursor comes to the button
+        g = ease_out(ramp(t, *ct))
+        x, y = 1010 + (838 - 1010) * g, 1010 + (752 - 1010) * g
+        press = 1 - 0.18 * math.sin(math.pi * ramp(t, ct[1], ct[1] + 0.14))
+        cur = np.array([[0, 0], [0, 74], [19, 57], [32, 88], [47, 81], [34, 52], [58, 50]], float)
+        svg += group(f'<path d="{path_d(cur, True)}" fill="{BLACK}" stroke="{WHITE}" stroke-width="7" stroke-linejoin="round"/>',
+                     x, y, 1.15 * press)
+        r = ramp(t, ct[1] + 0.04, ct[1] + 0.34)
+        if 0 < r < 1:
+            svg += (f'<circle cx="838" cy="752" r="{20 + 90 * ease_out(r):.1f}" fill="none" stroke="{BLACK}" '
+                    f'stroke-width="{10 * (1 - r) + 1:.1f}"/>')
+    for n_, (words, off) in enumerate(CAPS):
+        t_in, t_out = (o(words[0][1]) - 0.03 if n_ else -0.17), o(off) - 0.03
+        if n_ == len(CAPS) - 1:
+            t_out = LEN - 0.22
+        if not t_in <= t < t_out:
+            continue
+        gap = 0.36 * CAP_SIZE
+        ws = [text_width(w, CAP_SIZE, 700) for w, _ in words]
+        total = sum(ws) + gap * (len(ws) - 1)
+        kk = min(1.0, 880 / total)
+        xs, x = [], 540 + total * kk / 2       # right edge of each word
+        for w in ws:
+            xs.append(x)
+            x -= (w + gap) * kk
+        p = ease_back(ramp(t, t_in, t_in + 0.16), 1.5)
+        k_ = 0.82 + 0.18 * p
+        rng = np.random.default_rng(800 + v)
+        plate = wob(rrect(-total * kk / 2 - 46, -68, total * kk / 2 + 46, 68, 58), rng, True, 1.2)
+        cap = f'<path d="{path_d(plate, True)}" fill="{BLACK}"/>'
+        i = max([j for j, (_, a) in enumerate(words) if o(a) - 0.04 <= t] or [0])
+        g = ease_out(ramp(t, o(words[i][1]) - 0.04, o(words[i][1]) + 0.07)) if i else 1.0
+        j = max(0, i - 1)
+        c0, c1 = xs[j] - ws[j] * kk / 2, xs[i] - ws[i] * kk / 2
+        w0, w1 = ws[j] * kk / 2, ws[i] * kk / 2
+        hl = Blob(c0 + (c1 - c0) * g - 540, 2, w0 + (w1 - w0) * g + 20, 54, 4.0, 0.0, [(q, a * 0.7, ph) for q, a, ph in harm])
+        cap += f'<path d="{path_d(hl.outline(200), True)}" fill="{RED}"/>'
+        svg += group(cap, 540, CAP_Y, k_)
+        fs = CAP_SIZE * kk
+        div = ''.join(f'<span class="abs" style="right:{W - (540 + (xx - 540)):.1f}px;top:0;font-size:{fs:.1f}px">{w}</span>'
+                      for (w, _), xx in zip(words, xs))
+        html += (f'<div class="abs cap" style="left:0;width:{W}px;top:{CAP_Y - CAP_SIZE - 3}px;height:{2 * CAP_SIZE}px;'
+                 f'transform:scale({k_:.4f})">{div}</div>')
+    return svg, html
+
+
+CSS = f'.cap span{{color:{WHITE};font-weight:700;line-height:{2 * CAP_SIZE}px;white-space:nowrap}}'
+
+
+def boil_states():
+    st = []
+    for v in range(3):
+        rng = np.random.default_rng(200 + v)
+        base = make_harm(np.random.default_rng(170), 0.032, 0.0022)
+        br = np.random.default_rng(180 + v)
+        st.append(dict(harm=[(k, a * br.uniform(0.85, 1.15), p + br.normal(0, 0.1)) for k, a, p in base],
+                       art=dict(browser=art_browser(rng), cal=art_calendar(rng), bulb=art_bulb(rng), site=art_site(rng))))
+    return st
+
+
+def write_layers(frames):
+    st, jobs = boil_states(), []
+    d = os.path.join(A.work, 'layers')
+    os.makedirs(d, exist_ok=True)
+    for f in frames:
+        back = svg_layer(W, H, layer_back(f, st)) + texts_back(f)
+        svg, html = layer_front(f, st)
+        for name, body in (('b', back), ('f', svg_layer(W, H, svg) + html)):
+            p = os.path.join(d, f'{name}_{f:04d}')
+            with open(p + '.html', 'w', encoding='utf-8') as fh:
+                fh.write(page(W, H, body, CSS))
+            jobs.append(dict(src=p + '.html', out=p + '.png', w=W, h=H, bg=False))
+    chunks = [jobs[k::A.jobs] for k in range(A.jobs)]
+    procs = []
+    for k, c in enumerate(chunks):
+        jp = os.path.join(d, f'jobs_{k}.json')
+        json.dump(c, open(jp, 'w'))
+        procs.append(subprocess.Popen(['node', os.path.join(HERE, 'raster.js'), jp]))
+    if any(p.wait() for p in procs):
+        raise SystemExit('raster failed')
+
+
+# ---------------------------------------------------------------------------
+# the filter and the composite
+def curve(g, pts):
+    xs, ys = zip(*pts)
+    return np.interp(g, xs, ys).astype(np.float32)
+
+
+def sstep(x, a, b):
+    x = np.clip((x - a) / (b - a), 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def noise(seed, sigma):
+    n = np.random.default_rng(seed).standard_normal((H // 2, W // 2)).astype(np.float32)
+    n = cv2.resize(cv2.GaussianBlur(n, (0, 0), sigma / 2), (W, H), interpolation=cv2.INTER_LINEAR)
+    return n / n.std()
+
+
+def grade_person(im, gr):
+    g = (0.15 * im[..., 0] + 0.40 * im[..., 1] + 0.45 * im[..., 2]) / 255
+    g = np.clip(g + 0.32 * (g - cv2.GaussianBlur(g, (0, 0), 22)) + 0.5 * (g - cv2.GaussianBlur(g, (0, 0), 1.8)), 0, 1)
+    g = curve(g, [(0, .0), (.05, .05), (.16, .20), (.33, .48), (.55, .76), (.8, .94), (1, 1)])
+    g = np.clip(g + 0.022 * gr, 0, 1)[..., None]
+    return BLK + (np.array([250, 251, 255.0]) - BLK) * g
+
+
+def grade_street(im, gr):
+    g = (0.2 * im[..., 0] + 0.5 * im[..., 1] + 0.3 * im[..., 2]) / 255
+    g = curve(cv2.GaussianBlur(g, (0, 0), 3.0), [(0, 0), (.1, .18), (.25, .45), (.5, .8), (1, 1)]) + 0.085 * gr
+    r, w = sstep(g, .29, .37)[..., None], sstep(g, .86, .94)[..., None]
+    c = BLK + (REDC - BLK) * r
+    return c + (PINKC - c) * w
+
+
+def over(base, png):
+    """Alpha-composite an RGBA layer from Chromium on the frame."""
+    if png.shape[2] == 3:                      # a full page of colour is saved without alpha
+        return png.astype(np.float32)
+    a = png[..., 3:].astype(np.float32) / 255
+    return base * (1 - a) + png[..., :3].astype(np.float32) * a
+
+
+def comp_frame(f):
+    k, i = shot(f), src_index(f)
+    s, tx, ty = camera(f)
+    M = np.array([[s, 0, tx], [0, s, ty]], np.float32)
+    im = cv2.imread(os.path.join(A.work, 'src', f'{i + 1:04d}.jpg'))
+    al = cv2.imread(os.path.join(A.work, 'alpha', f'{i + 1:04d}.png'), 0)
+    im = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+    al = cv2.warpAffine(al, M, (W, H), flags=cv2.INTER_CUBIC, borderValue=0).astype(np.float32) / 255
+    al = sstep(al, 0.12, 0.92).astype(np.float32)
+    d = os.path.join(A.work, 'layers')
+    back = cv2.imread(os.path.join(d, f'b_{f:04d}.png'), cv2.IMREAD_UNCHANGED)
+    front = cv2.imread(os.path.join(d, f'f_{f:04d}.png'), cv2.IMREAD_UNCHANGED)
+    fine, coarse = noise(1000 + f, 1.0), noise(5000 + f // 3, 2.2)
+    base = grade_street(im, coarse) if k <= 1 else np.full((H, W, 3), 255, np.float32)
+    c = over(base, back)
+    if k >= 2:                                 # the cut-out gets a paper edge
+        e = cv2.GaussianBlur(cv2.dilate(al, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23))), (0, 0), 1.6)
+        e = sstep(e, 0.35, 0.65)[..., None]
+        c = c * (1 - e) + 255.0 * e
+    c = c * (1 - al[..., None]) + grade_person(im, fine) * al[..., None]
+    c = over(c, front)
+    cv2.imwrite(os.path.join(A.work, 'comp', f'{f:04d}.png'), np.clip(c, 0, 255).astype(np.uint8),
+                [cv2.IMWRITE_PNG_COMPRESSION, 1])
+
+
+def init(a, cx, top, last):
+    global A, CX, TOP, LAST_B
+    A, CX, TOP, LAST_B = a, cx, top, last
+    B.A = a
+    cv2.setNumThreads(1)
+
+
+def comp(frames):
+    os.makedirs(os.path.join(A.work, 'comp'), exist_ok=True)
+    with mp.Pool(A.jobs, init, (A, CX, TOP, LAST_B)) as pool:
+        pool.map(comp_frame, frames, chunksize=4)
+
+
+# ---------------------------------------------------------------------------
+# preparation: frames, matte, clean voice
+def run(*a):
+    subprocess.run([str(x) for x in a], check=True)
+
+
+def prep():
+    d = os.path.join(A.work, 'src')
+    os.makedirs(d, exist_ok=True)
+    run('ffmpeg', '-v', 'error', '-y', '-ss', T0, '-t', 12.8, '-i', A.video, '-vf', f'fps={FPS}', '-q:v', 2, f'{d}/%04d.jpg')
+    run('ffmpeg', '-v', 'error', '-y', '-i', A.video, '-ac', 1, '-ar', 48000, os.path.join(A.work, 'a48.wav'))
+
+
+def matte():
+    """alpha/%04d.png with Robust Video Matting (github.com/PeterL1n/RobustVideoMatting, torchscript)."""
+    import torch
+    torch.set_num_threads(A.jobs)
+    d = os.path.join(A.work, 'alpha')
+    os.makedirs(d, exist_ok=True)
+    m = torch.jit.load(A.rvm, map_location='cpu').eval()
+
+    def load(q):
+        return torch.from_numpy(cv2.imread(q)[:, :, ::-1].copy()).permute(2, 0, 1)[None].float() / 255
+    fs, rec = sorted(glob.glob(os.path.join(A.work, 'src', '*.jpg'))), [None] * 4
+    with torch.no_grad():
+        for q in [fs[0]] * 4 + fs:             # the first frame a few times, to settle the memory
+            _, a, *rec = m(load(q), *rec, 0.4)
+            cv2.imwrite(os.path.join(d, os.path.basename(q)[:-4] + '.png'), (a[0, 0].numpy() * 255).round().astype(np.uint8))
+
+
+def read_wav(p):
+    with wave.open(p) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float64) / 32767
+        return x.reshape(-1, w.getnchannels()), w.getframerate()
+
+
+def write_wav(p, x, sr):
+    x = np.atleast_2d(x.T).T
+    with wave.open(p, 'wb') as w:
+        w.setnchannels(x.shape[1])
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+
+
+VOICE_OFF = 19.60                              # someone shouts behind the camera after this
+
+
+def voice():
+    """voice.wav: DeepFilterNet, then the cuts, then tone, compression and level."""
+    dn = os.path.join(A.work, 'dn')
+    run(A.denoiser, '-o', dn, os.path.join(A.work, 'a48.wav'))
+    x, sr = read_wav(os.path.join(dn, 'a48.wav'))
+    x, parts = x[:, 0], []
+    for a, n in CUTS:
+        y = x[int(a * sr):int(a * sr) + n * sr // FPS].copy()
+        y = np.pad(y, (0, n * sr // FPS - len(y)))
+        if a + n / FPS > VOICE_OFF:
+            y[int((VOICE_OFF - a) * sr):] = 0
+        h = int(0.012 * sr)
+        y[:h] *= np.linspace(0, 1, h)
+        y[-h:] *= np.linspace(1, 0, h)
+        parts.append(y)
+    raw, wet = os.path.join(A.work, 'cut.wav'), os.path.join(A.work, 'voice.wav')
+    y = np.concatenate(parts)
+    write_wav(raw, y / np.abs(y).max() * 0.7, sr)
+    run('ffmpeg', '-v', 'error', '-y', '-i', raw, '-af',
+        'highpass=f=85,equalizer=f=260:t=q:w=1.1:g=-3,equalizer=f=3000:t=q:w=0.9:g=4,treble=g=3:f=7500,'
+        'acompressor=threshold=-26dB:ratio=3.2:attack=6:release=110:makeup=6', '-ar', sr, wet)
+    y, _ = read_wav(wet)
+    y = y[:, 0]
+    loud = np.abs(y) > 0.02
+    y = y * 10 ** (-15.5 / 20) / np.sqrt(np.mean(y[loud] ** 2))
+    write_wav(wet, np.tanh(y / 0.9) * 0.9, sr)
+
+
+# ---------------------------------------------------------------------------
+# music and effects
+def audio(path):
+    """109 bpm in D major: the cuts fall on the beat (3.30 s, 6.60 s), a drop for "your idea", the
+    logo on the downbeat; pops, pencil and bells on the drawings; the voice on top; the sting."""
+    from scipy import signal
+    kit = B.audio_kit(71)
+    au, sr, rng = kit.au, kit.SR, kit.rng
+    hz, pad, key, sub, bloop, swish = kit.hz, kit.pad, kit.key, kit.sub, kit.bloop, kit.swish
+    total = LEN + 3.0
+    n = int(total * sr)
+    N = n + 3 * sr
+    mus, mwet, drums, fx, fwet = (au.Bus(N) for _ in range(5))
+    beat = 0.55
+    bars = [(0.0, 38, [54, 57, 61, 64], [74, 78, 81, 78]), (4 * beat, 47, [54, 57, 61, 62], [71, 74, 78, 74]),
+            (8 * beat, 43, [55, 59, 62, 66], [67, 71, 74, 78]), (12 * beat, 38, [54, 57, 61, 64], [74, 78, 81, 86]),
+            (16 * beat, 43, [55, 59, 62, 66], [67, 74, 78, 74]), (LEN, 38, [54, 57, 61, 64], [])]
+    for j, (c0, bm, pm, arp) in enumerate(bars):
+        c1 = bars[j + 1][0] if j + 1 < len(bars) else total
+        q = pad(pm, c1 - c0, 0.12)
+        mus.add(q, c0, 0.11)
+        mwet.add(q, c0, 0.08)
+        for k in range(int(round((c1 - c0) / (beat / 2))) if arp else 0):
+            t0 = c0 + k * beat / 2
+            if t0 >= LEN - 0.15:
+                break
+            ky = key(arp[k % 4], 1.4)
+            g = 0.10 if k % 2 == 0 else 0.065
+            mus.add(ky, t0, g, -0.3 + 0.6 * (k % 2))
+            mwet.add(ky, t0, g * 0.5)
+            if k in (0, 3, 6) and not 10 * beat <= t0 < 12 * beat - 0.01:     # bass
+                mus.add(sub(bm, 0.30), t0, 0.26)
+    k = 0
+    while k * beat < LEN - 0.3:
+        t0 = k * beat
+        if not 11 <= k < 12:                   # the beat holds its breath before the red
+            if k % 2 == 0:
+                drums.add(au.kick(0.4, 125, 46), t0, 0.40)
+            else:
+                drums.add(au.clap(0.25), t0, 0.11, 0.08)
+            drums.add(au.hat(0.05), t0 + beat / 2, 0.05, 0.3)
+            if k % 4 == 3:
+                drums.add(au.kick(0.3, 115, 46), t0 + beat / 2, 0.24)
+        k += 1
+
+    def bell(m, t0, g, pan=0.0, d=1.6):
+        q = au.bell(hz(m), d)
+        fx.add(q, t0, g, pan)
+        fwet.add(q, t0, g, pan)
+    fx.add(swish(0.45, 500, 3200), 0.0, 0.14, -0.2)                   # the turn
+    fx.add(bloop(420, 160, 0.3), 0.04, 0.14)
+    for (a, b, *_), pan in zip(MOVES, (0.4, -0.4, -0.4, 0.4, -0.4)):  # the paper travels and lands
+        fx.add(swish(b - a + 0.08, 700, 2600), a, 0.09, pan)
+        fx.add(bloop(560, 210, 0.22), b - 0.05, 0.12, pan)
+    fx.add(kit.pencil_noise(0.35), ARTS[0][1], 0.06, 0.4)
+    for j in range(5):                                                # the bars grow
+        fx.add(bloop(420 + 90 * j, 260 + 60 * j, 0.12), ARTS[1][1] + 0.08 + 0.075 * j, 0.06, -0.4)
+    fx.add(au.tek(0.06, 1.3), o(11.84), 0.08, -0.3)
+    bell(86, o(11.92), 0.09, -0.3)                                    # the date is booked
+    for j in range(3):
+        fx.add(bloop(700 + 60 * j, 420, 0.1), ARTS[3][1] + 0.08 * j, 0.05, 0.4)
+    fx.add(bloop(520, 240, 0.2), o(13.08), 0.11, 0.4)
+    for j, m in enumerate((81, 86, 90)):                              # the idea
+        bell(m, o(14.21) + 0.05 * j, 0.07, -0.3)
+    fx.add(au.whoosh(FLOOD[1] - FLOOD[0] + 0.12, 250, 4200, rise=True), FLOOD[0] - 0.08, 0.17)
+    fx.add(au.kick(0.9, 92, 36), 12 * beat, 0.30)
+    t2 = STARTS[2] / FPS
+    fx.add(kit.pencil_noise(0.55), t2 + 0.06, 0.07, 0.1)              # the sketch
+    fx.add(bloop(460, 150, 0.32), SITE_IN, 0.17)                      # the page
+    fx.add(au.kick(0.6, 110, 42), SITE_IN + 0.04, 0.20)
+    for j in range(6):
+        fx.add(bloop(800 + 70 * j, 520, 0.09), SITE_IN + 0.12 + 0.07 * j, 0.045, 0.4)
+    fx.add(au.tek(0.05, 1.5), SITE_IN + 0.52, 0.12, 0.3)
+    bell(90, SITE_IN + 0.56, 0.06, 0.3)
+    fx.add(swish(0.36, 500, 3400), WIDE[0] - 0.04, 0.13)
+    fx.add(au.kick(0.7, 130, 44), LOGO + 0.06, 0.32)                  # the logo
+    fx.add(kit.pencil_noise(0.26), LOGO + 0.03, 0.09)
+    bell(81, LOGO + 0.24, 0.07, -0.1)
+    bell(86, LOGO + 0.31, 0.06, 0.1)
+    fx.add(swish(0.36, 2600, 700), CARD[0], 0.08, 0.2)
+    fx.add(kit.pencil_noise(0.32), CARD[0] + 0.06, 0.05)
+    fx.add(bloop(640, 260, 0.2), LINK + 0.03, 0.13)
+    fx.add(au.tek(0.05, 1.6), TAP, 0.14, -0.2)
+    bell(93, TAP + 0.03, 0.08, -0.1)
+    fx.add(swish(0.34, 2600, 350), LEN - 0.32, 0.12)
+    irL, irR = au.reverb_ir(1.8, 0.6)
+    L = mus.L[:n] + 0.8 * signal.fftconvolve(mwet.L, irL)[:n]
+    R = mus.R[:n] + 0.8 * signal.fftconvolve(mwet.R, irR)[:n]
+    t = np.arange(n) / sr
+    env = np.clip(1 - 0.55 * np.clip((t - LEN + 0.15) / 0.3, 0, 1), 0, 1) * np.clip((total - t) / 1.6, 0, 1)
+    music = np.stack([L * env, R * env], 1) + np.stack([drums.L[:n], drums.R[:n]], 1)
+    effects = np.stack([fx.L[:n] + 0.8 * signal.fftconvolve(fwet.L, irL)[:n], fx.R[:n] + 0.8 * signal.fftconvolve(fwet.R, irR)[:n]], 1)
+    music = au.highpass(music.T, 32, 2).T
+    peak = np.abs(music).max()
+    music, effects = music / peak * 0.36, effects / peak * 0.42
+    v, vsr = read_wav(os.path.join(A.work, 'voice.wav'))
+    assert vsr == sr
+    v = np.pad(v[:, 0], (0, max(0, n - len(v))))[:n]
+    e = np.sqrt(signal.fftconvolve(v ** 2, np.ones(int(0.06 * sr)) / int(0.06 * sr), mode='same').clip(0))
+    duck = np.clip(e / 0.05, 0, 1)
+    kr = np.hanning(int(0.30 * sr))
+    duck = np.clip(signal.fftconvolve(duck, kr / kr.sum(), mode='same') * 1.15, 0, 1)
+    x = music * (1 - 0.58 * duck)[:, None] + effects * (1 - 0.35 * duck)[:, None] + v[:, None]
+    sw = os.path.join(A.work, 'sting.wav')
+    B.sting_audio(sw)
+    st, _ = read_wav(sw)
+    i0 = int(LEN * sr)
+    m = min(len(st), n - i0)
+    x[i0:i0 + m] += 0.62 * st[:m]
+    write_wav(path, np.tanh(x * 1.1) / np.tanh(1.1) * 0.80, sr)
+
+
+def mux():
+    wav = os.path.join(A.work, 'mix.wav')
+    audio(wav)
+    run('ffmpeg', '-v', 'error', '-y', '-framerate', FPS, '-i', os.path.join(A.work, 'comp', '%04d.png'),
+        '-i', os.path.join(HERE, 'motion', 'kadash-logo-sting-9x16.mp4'), '-i', wav, '-filter_complex',
+        f'[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1[a];'
+        f'[1:v]fps={FPS},scale=in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,setsar=1[b];'
+        '[a][b]concat=n=2:v=1:a=0[v]', '-map', '[v]', '-map', '2:a',
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', 21, '-profile:v', 'high', '-tag:v', 'avc1',
+        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+        '-c:a', 'aac', '-b:a', '192k', '-ar', 48000, '-t', f'{LEN + 3.0:.3f}', '-movflags', '+faststart', A.out)
+
+
+# ---------------------------------------------------------------------------
+def setup():
+    """The person's track, and where they stand on the last street frame."""
+    global CX, TOP, LAST_B
+    CX, TOP = track()
+    LAST_B = None
+    f = int(STARTS[2]) - 1
+    x, y, s = head(f)
+    LAST_B = (s, x, y)
+
+
+def main():
+    global A
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--video')
+    ap.add_argument('--fonts', required=True)
+    ap.add_argument('--work', required=True)
+    ap.add_argument('--out')
+    ap.add_argument('--rvm')
+    ap.add_argument('--denoiser')
+    ap.add_argument('--jobs', type=int, default=4)
+    ap.add_argument('--frames', default=None, help='only these reel frames, e.g. 0,30,60')
+    ap.add_argument('--step', default='layers,comp,mux')
+    A = B.A = ap.parse_args()
+    steps = A.step.split(',')
+    for name in ('prep', 'matte', 'voice'):
+        if name in steps:
+            globals()[name]()
+    if 'layers' in steps or 'comp' in steps:
+        setup()
+        fr = [int(x) for x in A.frames.split(',')] if A.frames else list(range(NF))
+        if 'layers' in steps:
+            write_layers(fr)
+        if 'comp' in steps:
+            comp(fr)
+    if 'mux' in steps:
+        mux()
+
+
+if __name__ == '__main__':
+    main()

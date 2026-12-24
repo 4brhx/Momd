@@ -4,7 +4,7 @@
 What it does to the clip:
   cut     keeps only the CUTS below (false starts, fillers and pauses go), 30 fps
   filter  the person in clean black and white, the street behind them in the red / black / pink print
-  motion  punch-ins on the cuts, drawings behind the person that land on the words, word-by-word captions
+  motion  punch-ins on the cuts, drawings behind the person that land on the words, the key words as captions
   world   for the last two sentences the street is replaced by the brand's flat red, then white paper
   sound   voice denoised, evened out and lifted, a light beat ducked under it, the logo sting at the end
 
@@ -62,20 +62,16 @@ def src_index(f):
     return min(LAST_SRC, int(round((CUTS[k][0] - T0) * FPS)) + int(f - STARTS[k]))
 
 
-# captions: phrases of (word, when it is said in the clip); the last number is when the phrase leaves
-CAPS = [([('إذا', 7.46), ('انت', 7.58), ('صاحب', 7.70), ('مشروع', 7.95)], 8.24),
-        ([('وتفكر', 8.24), ('تسوي', 8.58), ('Website', 8.86)], 9.16),
-        ([('أو', 9.16), ('Dashboard', 9.28), ('خاص', 9.72), ('بيك', 9.92)], 10.08),
-        ([('وبمشروعك', 10.08)], 10.72),
-        ([('تقدر', 11.32), ('تحجز', 11.55), ('موعد', 11.79), ('ويانا', 12.01)], 12.32),
-        ([('ورح', 12.32), ('نتناقش', 12.67), ('إحنا', 13.06), ('وياك', 13.25)], 13.54),
-        ([('ونفتهم', 13.54), ('من', 13.87), ('خلال', 13.95), ('فكرتك', 14.19)], 14.72),
-        ([('ونحول', 15.09), ('هذه', 15.36), ('الفكرة', 15.50)], 15.92),
-        ([('إلى', 15.92), ('Website', 16.00), ('خاص', 16.36), ('بيك', 16.60)], 16.79),
-        ([('إحنا', 17.50), ('كدش', 17.74)], 18.10),
-        ([('احجز', 18.10), ('من', 18.34), ('خلال', 18.42), ('اللينك', 18.60)], 18.84),
-        ([('الموجود', 18.84), ('بالبايو', 19.20)], 19.72)]
-CAP_Y, CAP_SIZE = 1420, 80
+# captions: only the words that matter, each when it is said in the clip; the last number is when they leave
+CAPS = [([('صاحب', 7.68), ('مشروع', 7.92)], 8.60),
+        ([('Website', 8.84)], 9.22),
+        ([('Dashboard', 9.26)], 10.30),
+        ([('تحجز', 11.55), ('موعد', 11.77)], 12.40),
+        ([('نتناقش', 12.65)], 13.48),
+        ([('فكرتك', 14.17)], 14.72),
+        ([('Website', 16.00), ('خاص', 16.34), ('بيك', 16.58)], 16.79),
+        ([('اللينك', 18.58), ('بالبايو', 19.18)], 19.72)]
+CAP_SIZE, CAP_Y = 68, [1262, 1262, 1122, 1330]          # on the chest, clear of the hands, per shot
 
 # the red print / black-and-white filter
 BLK, REDC, PINKC = np.array([7, 7, 11.0]), np.array([38, 29, 217.0]), np.array([207, 211, 245.0])
@@ -87,24 +83,27 @@ def track():
     p = os.path.join(A.work, 'track.npz')
     if os.path.exists(p):
         z = np.load(p)
-        return z['cx'], z['top']
+        return z['cx'], z['top'], z['body']
     from scipy.ndimage import gaussian_filter1d
-    cx, top = [], []
+    cx, top, body = [], [], []
     for q in sorted(glob.glob(os.path.join(A.work, 'alpha', '*.png'))):
         a = cv2.imread(q, 0) > 127
         y0 = np.nonzero(a.sum(1) > 20)[0][0]
         xs = np.nonzero(a[y0:y0 + 130])[1]
         cx.append(np.median(xs))
         top.append(y0)
-    cx, top = np.array(cx, float), np.array(top, float)
+        xs = np.nonzero(a[y0 + 380:y0 + 480])[1]
+        body.append((np.percentile(xs, 4) + np.percentile(xs, 96)) / 2)
+    cx, top, body = np.array(cx, float), np.array(top, float), np.array(body, float)
     # smooth inside each shot only, so the cuts stay hard
-    scx, stop = cx.copy(), top.copy()
+    scx, stop, sb = cx.copy(), top.copy(), body.copy()
     for s_, n in CUTS:
         i0 = int(round((s_ - T0) * FPS))
         sl = slice(i0, min(len(cx), i0 + n))
+        sb[sl] = gaussian_filter1d(body[sl], 9, mode='nearest')
         scx[sl], stop[sl] = gaussian_filter1d(cx[sl], 5, mode='nearest'), gaussian_filter1d(top[sl], 7, mode='nearest')
-    np.savez(p, cx=scx, top=stop)
-    return scx, stop
+    np.savez(p, cx=scx, top=stop, body=sb)
+    return scx, stop, sb
 
 
 def camera(f):
@@ -138,6 +137,11 @@ def camera(f):
 
 def CX_RAW(i):
     return CX[i]
+
+
+def chest(f):
+    s, tx, _ = camera(f)
+    return BODY[src_index(f)] * s + tx
 
 
 def head(f):
@@ -505,41 +509,41 @@ def layer_front(f, st):
             svg += (f'<circle cx="838" cy="752" r="{20 + 90 * ease_out(r):.1f}" fill="none" stroke="{BLACK}" '
                     f'stroke-width="{10 * (1 - r) + 1:.1f}"/>')
     for n_, (words, off) in enumerate(CAPS):
-        t_in, t_out = (o(words[0][1]) - 0.03 if n_ else -0.17), o(off) - 0.03
-        if n_ == len(CAPS) - 1:
-            t_out = LEN - 0.22
-        if not t_in <= t < t_out:
+        t_in, t_out = o(words[0][1]) - 0.04, o(off) if n_ < len(CAPS) - 1 else LEN - 0.24
+        if not t_in <= t < t_out + 0.08:
             continue
-        gap = 0.36 * CAP_SIZE
+        gap = 0.30 * CAP_SIZE
         ws = [text_width(w, CAP_SIZE, 700) for w, _ in words]
         total = sum(ws) + gap * (len(ws) - 1)
-        kk = min(1.0, 880 / total)
-        xs, x = [], 540 + total * kk / 2       # right edge of each word
-        for w in ws:
-            xs.append(x)
-            x -= (w + gap) * kk
-        p = ease_back(ramp(t, t_in, t_in + 0.16), 1.5)
-        k_ = 0.82 + 0.18 * p
-        rng = np.random.default_rng(800 + v)
-        plate = wob(rrect(-total * kk / 2 - 46, -68, total * kk / 2 + 46, 68, 58), rng, True, 1.2)
-        cap = f'<path d="{path_d(plate, True)}" fill="{BLACK}"/>'
-        i = max([j for j, (_, a) in enumerate(words) if o(a) - 0.04 <= t] or [0])
-        g = ease_out(ramp(t, o(words[i][1]) - 0.04, o(words[i][1]) + 0.07)) if i else 1.0
-        j = max(0, i - 1)
-        c0, c1 = xs[j] - ws[j] * kk / 2, xs[i] - ws[i] * kk / 2
-        w0, w1 = ws[j] * kk / 2, ws[i] * kk / 2
-        hl = Blob(c0 + (c1 - c0) * g - 540, 2, w0 + (w1 - w0) * g + 20, 54, 4.0, 0.0, [(q, a * 0.7, ph) for q, a, ph in harm])
-        cap += f'<path d="{path_d(hl.outline(200), True)}" fill="{RED}"/>'
-        svg += group(cap, 540, CAP_Y, k_)
-        fs = CAP_SIZE * kk
-        div = ''.join(f'<span class="abs" style="right:{W - (540 + (xx - 540)):.1f}px;top:0;font-size:{fs:.1f}px">{w}</span>'
-                      for (w, _), xx in zip(words, xs))
-        html += (f'<div class="abs cap" style="left:0;width:{W}px;top:{CAP_Y - CAP_SIZE - 3}px;height:{2 * CAP_SIZE}px;'
-                 f'transform:scale({k_:.4f})">{div}</div>')
+        cx = min(max(chest(f), 80 + total / 2), W - 80 - total / 2)
+        cy = CAP_Y[k]
+        leave = 1 - ease_io(ramp(t, t_out, t_out + 0.08))
+        x = cx + total / 2                     # right edge of each word
+        spans, said = '', 0.0
+        for (w, a), ww in zip(words, ws):
+            p = ramp(t, o(a) - 0.04, o(a) + 0.14)
+            if p > 0:
+                spans += (f'<span class="abs" style="right:{W - x:.1f}px;top:{26 * (1 - ease_out(p)):.1f}px;'
+                          f'transform:scale({ease_back(p, 2.0):.3f});transform-origin:center">{w}</span>')
+            said += (ww + (gap if x < cx + total / 2 else 0)) * ease_out(ramp(t, o(a), o(a) + 0.20))
+            x -= ww + gap
+        html += (f'<div class="abs cap" style="left:0;width:{W}px;top:{cy - CAP_SIZE}px;height:{2 * CAP_SIZE}px;'
+                 f'opacity:{leave:.2f}">{spans}</div>')
+        # a red marker stroke under the words, drawn as they are said
+        q = said / total
+        rng = np.random.default_rng(850 + 10 * n_ + v)
+        x0, x1, y = cx + total / 2 + 8, cx - total / 2 - 8, cy + 0.82 * CAP_SIZE
+        line = wobble(cubic(P(x0, y + 3), P(x0 + (x1 - x0) * 0.35, y - 9), P(x0 + (x1 - x0) * 0.7, y + 9), P(x1, y - 4)),
+                      rng, 1.6, 90.0, step=3.0)
+        for st_ in reveal_lines([line], q):
+            for col, wd in ((BLACK, 26), (RED, 14)):
+                svg += (f'<path d="{path_d(st_)}" fill="none" stroke="{col}" stroke-width="{wd}" stroke-linecap="round" '
+                        f'opacity="{leave:.2f}"/>')
     return svg, html
 
 
-CSS = f'.cap span{{color:{WHITE};font-weight:700;line-height:{2 * CAP_SIZE}px;white-space:nowrap}}'
+CSS = (f'.cap span{{color:{WHITE};font-size:{CAP_SIZE}px;font-weight:700;line-height:{2 * CAP_SIZE}px;white-space:nowrap;'
+       f'-webkit-text-stroke:16px {BLACK};paint-order:stroke fill;stroke-linejoin:round}}')
 
 
 def boil_states():
@@ -642,16 +646,16 @@ def comp_frame(f):
                 [cv2.IMWRITE_PNG_COMPRESSION, 1])
 
 
-def init(a, cx, top, last):
-    global A, CX, TOP, LAST_B
-    A, CX, TOP, LAST_B = a, cx, top, last
+def init(a, cx, top, body, last):
+    global A, CX, TOP, BODY, LAST_B
+    A, CX, TOP, BODY, LAST_B = a, cx, top, body, last
     B.A = a
     cv2.setNumThreads(1)
 
 
 def comp(frames):
     os.makedirs(os.path.join(A.work, 'comp'), exist_ok=True)
-    with mp.Pool(A.jobs, init, (A, CX, TOP, LAST_B)) as pool:
+    with mp.Pool(A.jobs, init, (A, CX, TOP, BODY, LAST_B)) as pool:
         pool.map(comp_frame, frames, chunksize=4)
 
 
@@ -859,8 +863,8 @@ def mux():
 # ---------------------------------------------------------------------------
 def setup():
     """The person's track, and where they stand on the last street frame."""
-    global CX, TOP, LAST_B
-    CX, TOP = track()
+    global CX, TOP, BODY, LAST_B
+    CX, TOP, BODY = track()
     LAST_B = None
     f = int(STARTS[2]) - 1
     x, y, s = head(f)

@@ -626,12 +626,37 @@ def noise(seed, sigma):
     return n / n.std()
 
 
+def ell(r):
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+
+
 def grade_person(im, gr):
     g = (0.15 * im[..., 0] + 0.40 * im[..., 1] + 0.45 * im[..., 2]) / 255
     g = np.clip(g + 0.32 * (g - cv2.GaussianBlur(g, (0, 0), 22)) + 0.5 * (g - cv2.GaussianBlur(g, (0, 0), 1.8)), 0, 1)
     g = curve(g, [(0, .0), (.05, .05), (.16, .20), (.33, .48), (.55, .76), (.8, .94), (1, 1)])
     g = np.clip(g + 0.022 * gr, 0, 1)[..., None]
     return BLK + (np.array([250, 251, 255.0]) - BLK) * g
+
+
+def tie(im, gr):
+    """The person with a red tie on (suit_up.py): black and white, and the tie in the brand red."""
+    b, n, r = im[..., 0], im[..., 1], im[..., 2]
+    red = r - np.maximum(b, n)
+    core = (cv2.GaussianBlur(red / np.maximum(r, 1), (0, 0), 2.0) > 0.51) & (r > 60)              # skin stays below 0.48
+    _, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(core.astype(np.uint8), cv2.MORPH_OPEN, ell(3)))
+    if len(st) < 2:
+        return grade_person(im, gr)
+    core = np.isin(lab, 1 + np.nonzero(st[1:, 4] > 0.08 * st[1:, 4].max())[0]).astype(np.uint8)  # a hand may cut it in two
+    cv2.drawContours(core, cv2.findContours(core, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], -1, 1, -1)       # a glint is red too
+    full = cv2.GaussianBlur(cv2.dilate(red * core, ell(9)), (0, 0), 4)
+    m = np.maximum(sstep(red / np.maximum(full, 40), 0.12, 0.88) * cv2.dilate(core, ell(6)), cv2.erode(core, ell(3))).astype(np.float32)
+    # shirt and jacket drawn in under its edge, or the edge would turn into a black line
+    q = (m < 0.05).astype(np.float32)
+    w = cv2.GaussianBlur(q, (0, 0), 4)[..., None]
+    under = np.where(w > 0.02, np.clip(m * 3, 0, 1)[..., None], 0)
+    g = grade_person(im * (1 - under) + cv2.GaussianBlur(im * q[..., None], (0, 0), 4) / np.maximum(w, 1e-3) * under, gr)
+    c = REDC * np.clip(0.30 + 0.75 * np.clip(r / 200, 0, 1.15), 0, 1.1)[..., None]
+    return g * (1 - m[..., None]) + c * m[..., None]
 
 
 def grade_street(im, gr, red=0.0):
@@ -744,7 +769,7 @@ def comp_frame(f):
         e = cv2.GaussianBlur(cv2.dilate(al, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23))), (0, 0), 1.6)
         e = sstep(e, 0.35, 0.65)[..., None]
         c = c * (1 - e) + 255.0 * e
-    c = c * (1 - al[..., None]) + grade_person(im, fine) * al[..., None]
+    c = c * (1 - al[..., None]) + (tie if A.tie else grade_person)(im, fine) * al[..., None]
     c = over(c, front)
     cv2.imwrite(os.path.join(A.work, 'comp', f'{f:04d}.png'), np.clip(c, 0, 255).astype(np.uint8),
                 [cv2.IMWRITE_PNG_COMPRESSION, 1])
@@ -999,6 +1024,7 @@ def main():
     ap.add_argument('--rvm')
     ap.add_argument('--denoiser')
     ap.add_argument('--street', default='print', choices=('print', 'real'), help='the background: the red print, or the place itself')
+    ap.add_argument('--tie', action='store_true', help='the person wears a red tie: keep it red')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--frames', default=None, help='only these reel frames, e.g. 0,30,60')
     ap.add_argument('--step', default='layers,comp,mux')

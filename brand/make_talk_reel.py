@@ -328,6 +328,9 @@ def layer_back(f, st):
     out = ''
     if k <= 1:
         shp = paper_shape(f)
+        if t >= FLOOD[0] and A.street == 'print':     # the red runs out of the bulb
+            r = 60 + 1900 * ease_io(ramp(t, *FLOOD)) ** 1.15
+            out += f'<path d="{path_d(Blob(shp[0], shp[1], r, r, 2.0, 0.0, harm).outline(), True)}" fill="{RED}"/>'
         if shp[2] > 8:
             bl = Blob(*shp[:6], harm)
             rng = np.random.default_rng(40 + v)
@@ -637,6 +640,15 @@ def grade_street(im, gr, red=0.0):
     return c + (duo - c) * red + 5.0 * gr[..., None]
 
 
+def grade_print(im, gr):
+    """The street as a red / black / pink print."""
+    g = (0.2 * im[..., 0] + 0.5 * im[..., 1] + 0.3 * im[..., 2]) / 255
+    g = curve(cv2.GaussianBlur(g, (0, 0), 3.0), [(0, 0), (.1, .18), (.25, .45), (.5, .8), (1, 1)]) + 0.085 * gr
+    r, w = sstep(g, .29, .37)[..., None], sstep(g, .86, .94)[..., None]
+    c = BLK + (REDC - BLK) * r
+    return c + (PINKC - c) * w
+
+
 PLATE_F = 221                                  # a frame of shot 2 where the street fills the screen
 
 
@@ -700,7 +712,12 @@ def comp_frame(f):
     back = cv2.imread(os.path.join(d, f'b_{f:04d}.png'), cv2.IMREAD_UNCHANGED)
     front = cv2.imread(os.path.join(d, f'f_{f:04d}.png'), cv2.IMREAD_UNCHANGED)
     fine = noise(1000 + f, 1.0)
-    base = street(f, im if k <= 1 else plate(f), fine) if f / FPS < WIDE[1] else np.full((H, W, 3), 255, np.float32)
+    if f / FPS >= WIDE[1]:
+        base = np.full((H, W, 3), 255, np.float32)
+    elif A.street == 'real':
+        base = street(f, im if k <= 1 else plate(f), fine)
+    else:
+        base = grade_print(im, noise(5000 + f // 3, 2.2)) if k <= 1 else np.full((H, W, 3), REDC, np.float32)
     c = over(base, back)
     if k >= 2:                                 # the cut-out gets a paper edge
         e = cv2.GaussianBlur(cv2.dilate(al, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23))), (0, 0), 1.6)
@@ -946,6 +963,7 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--rvm')
     ap.add_argument('--denoiser')
+    ap.add_argument('--street', default='print', choices=('print', 'real'), help='the background: the red print, or the place itself')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--frames', default=None, help='only these reel frames, e.g. 0,30,60')
     ap.add_argument('--step', default='layers,comp,mux')
@@ -961,7 +979,8 @@ def main():
             write_layers(fr)
         if 'comp' in steps:
             cv2.setNumThreads(1)               # opencv threads and the fork below do not mix
-            make_plate()
+            if A.street == 'real':
+                make_plate()
             comp(fr)
     if 'mux' in steps:
         mux()

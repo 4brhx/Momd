@@ -998,7 +998,7 @@ def mux():
         f'[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1[a];'
         f'[1:v]fps={FPS},scale=in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,setsar=1[b];'
         '[a][b]concat=n=2:v=1:a=0[v]', '-map', '[v]', '-map', '2:a',
-        '-c:v', 'libx264', '-preset', 'medium', '-crf', 21, '-profile:v', 'high', '-tag:v', 'avc1',
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', A.crf, '-profile:v', 'high', '-tag:v', 'avc1',
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
         '-c:a', 'aac', '-b:a', '192k', '-ar', 48000, '-t', f'{LEN + 3.0:.3f}', '-movflags', '+faststart', A.out)
 
@@ -1025,6 +1025,7 @@ def main():
     ap.add_argument('--denoiser')
     ap.add_argument('--street', default='print', choices=('print', 'real'), help='the background: the red print, or the place itself')
     ap.add_argument('--tie', action='store_true', help='the person wears a red tie: keep it red')
+    ap.add_argument('--crf', type=int, default=21, help='lower: sharper and larger')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--frames', default=None, help='only these reel frames, e.g. 0,30,60')
     ap.add_argument('--step', default='layers,comp,mux')

@@ -535,7 +535,7 @@ def layer_front(f, st):
         ws = [text_width(w, size, 700) for w, _ in words]
         total = sum(ws) + gap * (len(ws) - 1)
         cx = W / 2 if paper else min(max(chest(f), 80 + total / 2), W - 80 - total / 2)
-        cy = CAP_Y[k]
+        cy = CAP_Y[shot(int(max(t_in, 0) * FPS) + 1)]        # stays put across a cut
         leave = 1 - ease_io(ramp(t, t_out, t_out + 0.08))
         x = cx + total / 2                     # right edge of each word
         spans, said = '', 0.0

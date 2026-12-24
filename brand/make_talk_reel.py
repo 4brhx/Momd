@@ -71,7 +71,7 @@ CAPS = [([('صاحب', 7.68), ('مشروع', 7.92)], 8.60),
         ([('فكرتك', 14.17)], 14.72),
         ([('Website', 16.00), ('خاص', 16.34), ('بيك', 16.58)], 16.79),
         ([('اللينك', 18.58), ('بالبايو', 19.18)], 19.72)]
-CAP_SIZE, CAP_Y = 68, [1262, 1262, 1122, 1330]          # on the chest, clear of the hands, per shot
+CAP_SIZE, CAP_Y = 68, [1262, 1262, 1122, 1235]          # on the chest, clear of the hands, per shot
 
 # the red print / black-and-white filter
 BLK, REDC, PINKC = np.array([7, 7, 11.0]), np.array([38, 29, 217.0]), np.array([207, 211, 245.0])
@@ -130,8 +130,8 @@ def camera(f):
     else:
         g = ease_out(ramp(u, 0, 0.4))
         s, hx, hy = 1.52 + (1.42 - 1.52) * g, 372 + (540 - 372) * g, 520 + (742 - 520) * g
-        q = ramp(t, LEN - 0.30, LEN - 0.03)
-        hy += 1300 * q ** 2.2
+        q = ramp(t, CARD[0] - 0.06, CARD[0] + 0.24)       # out of the way of the profile
+        hy += 1300 * q ** 2.0
     return s, float(hx - CX_RAW(i) * s), float(hy - top * s)
 
 
@@ -280,7 +280,7 @@ MOVES = [(o(8.42), o(8.76), 'SUN', BROWSER), (o(9.14), o(9.46), BROWSER, DASH),
 ARTS = [('browser', o(8.70), o(9.12)), ('dash', o(9.40), o(11.30)), ('cal', o(11.56), o(12.34)),
         ('talk', o(12.62), o(13.52)), ('bulb', o(13.82), o(15.16))]
 SCALE = dict(browser=1.14, dash=1.12, cal=1.10, talk=1.1)
-FLOOD = (o(14.36), o(14.70))                   # "your idea": the bulb floods the street with red
+FLOOD = (o(14.36), o(14.70))                   # "your idea": the bulb warms the street
 SITE_IN = o(15.98)                             # "Website": the sketch becomes a page
 WIDE = (o(16.72), o(16.72) + 0.28)             # the page fills the screen
 LOGO = o(17.66)
@@ -328,9 +328,6 @@ def layer_back(f, st):
     out = ''
     if k <= 1:
         shp = paper_shape(f)
-        if t >= FLOOD[0]:                      # the red runs out of the bulb
-            r = 60 + 1900 * ease_io(ramp(t, *FLOOD)) ** 1.15
-            out += f'<path d="{path_d(Blob(shp[0], shp[1], r, r, 2.0, 0.0, harm).outline(), True)}" fill="{RED}"/>'
         if shp[2] > 8:
             bl = Blob(*shp[:6], harm)
             rng = np.random.default_rng(40 + v)
@@ -385,9 +382,8 @@ def layer_back(f, st):
                             P(shp[0] + r1 * math.cos(th), shp[1] + r1 * math.sin(th))), np.random.default_rng(90 + v + j))
                 out += f'<path d="{path_d(q)}" fill="none" stroke="{WHITE}" stroke-width="10" stroke-linecap="round"/>'
         return out
-    if k == 2 or t < WIDE[1]:                  # flat red: the idea is sketched, then it is a site
+    if k == 2 or t < WIDE[1]:                  # the idea is sketched on the street, then it is a site
         t2 = STARTS[2] / FPS
-        out += f'<rect width="{W}" height="{H}" fill="{RED}"/>'
         g = ease_io(ramp(t, t2 + 0.04, t2 + 0.32))
         if g < 1:                              # the bulb flies into the page
             r = BULB[2] * (1 - g)
@@ -418,7 +414,17 @@ def layer_back(f, st):
     # white paper: the logo, then the profile with the link
     out = f'<rect width="{W}" height="{H}" fill="{WHITE}"/>'
     end = 1 - ease_io(ramp(t, LEN - 0.28, LEN - 0.05))
-    return out + ('' if t >= CARD[1] and end <= 0.01 else logo_and_card(t, v, harm, end))
+    if t >= CARD[1] and end <= 0.01:
+        return out
+    k, dy = card_place(t)
+    return out + (f'<g transform="translate({540 * (1 - k):.2f} {470 * (1 - k) + dy:.2f}) scale({k:.4f})">'
+                  f'{logo_and_card(t, v, harm, end)}</g>')
+
+
+def card_place(t):
+    """(scale, drop) of the logo / profile: from above the head to the middle of the page."""
+    g = ease_io(ramp(t, CARD[0] - 0.02, CARD[1] + 0.02))
+    return 1 + 0.13 * g, 330 * g
 
 
 def logo_and_card(t, v, harm, end):
@@ -478,9 +484,10 @@ def texts_back(f):
         p = ramp(t, t0, t0 + 0.2)
         if p <= 0 or end < 0.05:
             return ''
-        k = ease_back(p) * end
-        x = 540 + (right - 540) * end
-        yy = 470 + (y - 470) * end
+        kc, dy = card_place(t)
+        k = ease_back(p) * end * kc
+        x = 540 + (right - 540) * end * kc
+        yy = 470 + dy + (y - 470) * end * kc
         return (f'<div class="abs" style="right:{W - x:.1f}px;top:{yy - size:.1f}px;height:{2 * size}px;line-height:{2 * size}px;'
                 f'width:{width}px;text-align:{align};white-space:nowrap;font-size:{size}px;font-weight:{wt};color:{col};'
                 f'{"direction:ltr;" if ltr else ""}transform-origin:{align} center;transform:scale({k:.3f})">{txt}</div>')
@@ -488,6 +495,9 @@ def texts_back(f):
     h += put('مواقع ومتاجر وأنظمة', 716, 412, 38, 400, BLACK, CARD[0] + 0.32)
     h += put('احجز موعدك', 540 + 300, 580, 56, 700, WHITE, LINK + 0.05)
     return h
+
+
+CURSOR = np.array([[0, 0], [0, 74], [19, 57], [32, 88], [47, 81], [34, 52], [58, 50]], float)
 
 
 def layer_front(f, st):
@@ -501,21 +511,30 @@ def layer_front(f, st):
         g = ease_out(ramp(t, *ct))
         x, y = 1010 + (838 - 1010) * g, 1010 + (752 - 1010) * g
         press = 1 - 0.18 * math.sin(math.pi * ramp(t, ct[1], ct[1] + 0.14))
-        cur = np.array([[0, 0], [0, 74], [19, 57], [32, 88], [47, 81], [34, 52], [58, 50]], float)
-        svg += group(f'<path d="{path_d(cur, True)}" fill="{BLACK}" stroke="{WHITE}" stroke-width="7" stroke-linejoin="round"/>',
+        svg += group(f'<path d="{path_d(CURSOR, True)}" fill="{BLACK}" stroke="{WHITE}" stroke-width="7" stroke-linejoin="round"/>',
                      x, y, 1.15 * press)
         r = ramp(t, ct[1] + 0.04, ct[1] + 0.34)
         if 0 < r < 1:
             svg += (f'<circle cx="838" cy="752" r="{20 + 90 * ease_out(r):.1f}" fill="none" stroke="{BLACK}" '
                     f'stroke-width="{10 * (1 - r) + 1:.1f}"/>')
+    if TAP - 0.36 <= t < LEN - 0.20:           # and to the link
+        g = ease_out(ramp(t, TAP - 0.36, TAP - 0.02))
+        kc, dy = card_place(t)
+        x, y = 540 + (262 - 540) * kc, 470 + dy + (596 - 470) * kc
+        x, y = 40 + (x - 40) * g, 1330 + (y - 1330) * g
+        press = 1 - 0.18 * math.sin(math.pi * ramp(t, TAP - 0.02, TAP + 0.14))
+        svg += group(f'<path d="{path_d(CURSOR, True)}" fill="{BLACK}" stroke="{WHITE}" stroke-width="7" stroke-linejoin="round"/>',
+                     x, y, 1.3 * press * (1 - ramp(t, LEN - 0.28, LEN - 0.20)))
     for n_, (words, off) in enumerate(CAPS):
         t_in, t_out = o(words[0][1]) - 0.04, o(off) if n_ < len(CAPS) - 1 else LEN - 0.24
         if not t_in <= t < t_out + 0.08:
             continue
-        gap = 0.30 * CAP_SIZE
-        ws = [text_width(w, CAP_SIZE, 700) for w, _ in words]
+        paper = t >= CARD[0]                   # black on the white page, a little bigger
+        size = 88 if paper else CAP_SIZE
+        gap = 0.30 * size
+        ws = [text_width(w, size, 700) for w, _ in words]
         total = sum(ws) + gap * (len(ws) - 1)
-        cx = min(max(chest(f), 80 + total / 2), W - 80 - total / 2)
+        cx = W / 2 if paper else min(max(chest(f), 80 + total / 2), W - 80 - total / 2)
         cy = CAP_Y[k]
         leave = 1 - ease_io(ramp(t, t_out, t_out + 0.08))
         x = cx + total / 2                     # right edge of each word
@@ -527,23 +546,24 @@ def layer_front(f, st):
                           f'transform:scale({ease_back(p, 2.0):.3f});transform-origin:center">{w}</span>')
             said += (ww + (gap if x < cx + total / 2 else 0)) * ease_out(ramp(t, o(a), o(a) + 0.20))
             x -= ww + gap
-        html += (f'<div class="abs cap" style="left:0;width:{W}px;top:{cy - CAP_SIZE}px;height:{2 * CAP_SIZE}px;'
+        html += (f'<div class="abs {"cap2" if paper else "cap"}" style="left:0;width:{W}px;top:{cy - size}px;height:{2 * size}px;'
                  f'opacity:{leave:.2f}">{spans}</div>')
         # a red marker stroke under the words, drawn as they are said
         q = said / total
         rng = np.random.default_rng(850 + 10 * n_ + v)
-        x0, x1, y = cx + total / 2 + 8, cx - total / 2 - 8, cy + 0.82 * CAP_SIZE
+        x0, x1, y = cx + total / 2 + 8, cx - total / 2 - 8, cy + 0.82 * size
         line = wobble(cubic(P(x0, y + 3), P(x0 + (x1 - x0) * 0.35, y - 9), P(x0 + (x1 - x0) * 0.7, y + 9), P(x1, y - 4)),
                       rng, 1.6, 90.0, step=3.0)
         for st_ in reveal_lines([line], q):
-            for col, wd in ((BLACK, 26), (RED, 14)):
+            for col, wd in (((RED, 16),) if paper else ((BLACK, 26), (RED, 14))):
                 svg += (f'<path d="{path_d(st_)}" fill="none" stroke="{col}" stroke-width="{wd}" stroke-linecap="round" '
                         f'opacity="{leave:.2f}"/>')
     return svg, html
 
 
 CSS = (f'.cap span{{color:{WHITE};font-size:{CAP_SIZE}px;font-weight:700;line-height:{2 * CAP_SIZE}px;white-space:nowrap;'
-       f'-webkit-text-stroke:16px {BLACK};paint-order:stroke fill;stroke-linejoin:round}}')
+       f'-webkit-text-stroke:16px {BLACK};paint-order:stroke fill;stroke-linejoin:round}}'
+       f'.cap2 span{{color:{BLACK};font-size:88px;font-weight:700;line-height:176px;white-space:nowrap}}')
 
 
 def boil_states():
@@ -605,12 +625,58 @@ def grade_person(im, gr):
     return BLK + (np.array([250, 251, 255.0]) - BLK) * g
 
 
-def grade_street(im, gr):
-    g = (0.2 * im[..., 0] + 0.5 * im[..., 1] + 0.3 * im[..., 2]) / 255
-    g = curve(cv2.GaussianBlur(g, (0, 0), 3.0), [(0, 0), (.1, .18), (.25, .45), (.5, .8), (1, 1)]) + 0.085 * gr
-    r, w = sstep(g, .29, .37)[..., None], sstep(g, .86, .94)[..., None]
-    c = BLK + (REDC - BLK) * r
-    return c + (PINKC - c) * w
+def grade_street(im, gr, red=0.0):
+    """The real place: muted, a little darker than the person; `red` washes it towards the brand red."""
+    lum = (0.2 * im[..., 0] + 0.5 * im[..., 1] + 0.3 * im[..., 2]) / 255
+    g = np.clip(lum + 0.35 * (lum - cv2.GaussianBlur(lum, (0, 0), 30)), 0, 1)
+    q = curve(g, [(0, 0), (.1, .115), (.25, .32), (.5, .60), (1, .90)])[..., None]
+    c = np.clip(im / np.maximum(lum[..., None] * 255, 8) * q * 255, 0, 255)
+    c = 0.58 * c + 0.42 * q * np.array([228, 236, 255.0])
+    m = curve(g, [(0, 0), (.1, .13), (.25, .36), (.5, .68), (1, 1)])
+    duo = np.stack([curve(m, [(0, BLK[n]), (.5, (30, 24, 150)[n]), (.8, (66, 56, 212)[n]), (1, PINKC[n])]) for n in range(3)], -1)
+    return c + (duo - c) * red + 5.0 * gr[..., None]
+
+
+PLATE_F = 221                                  # a frame of shot 2 where the street fills the screen
+
+
+def make_plate():
+    """plate.png: the street of shot 2 as a still, without the person (the cut-out stands in front of it)."""
+    s, tx, ty = camera(PLATE_F)
+    i = src_index(PLATE_F) + 1
+    M = np.array([[s, 0, tx], [0, s, ty]], np.float32) * 0.5
+    im = cv2.warpAffine(cv2.imread(os.path.join(A.work, 'src', f'{i:04d}.jpg')), M, (W // 2, H // 2), borderMode=cv2.BORDER_REFLECT_101)
+    al = cv2.warpAffine(cv2.imread(os.path.join(A.work, 'alpha', f'{i:04d}.png'), 0), M, (W // 2, H // 2))
+    m = cv2.dilate((al > 8).astype(np.uint8), np.ones((25, 25), np.uint8))
+    q = cv2.inpaint(cv2.resize(im, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA),
+                    cv2.resize(m, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_NEAREST), 5, cv2.INPAINT_TELEA)
+    q = cv2.GaussianBlur(cv2.resize(q, (W // 2, H // 2), interpolation=cv2.INTER_CUBIC), (0, 0), 4).astype(np.float32)
+    a = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 5)[..., None]
+    out = im.astype(np.float32) * (1 - a) + q * a
+    cv2.imwrite(os.path.join(A.work, 'plate.png'), cv2.resize(np.clip(out, 0, 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_CUBIC))
+
+
+def plate(f):
+    u = (f - STARTS[2]) / FPS
+    z = 1.10 + 0.20 * (1 - ease_out(ramp(u, 0, 0.4))) + 0.05 * ramp(u, 0.3, 2.0)
+    M = np.array([[z, 0, 372 * (1 - z)], [0, z, 520 * (1 - z)]], np.float32)
+    return cv2.warpAffine(cv2.imread(os.path.join(A.work, 'plate.png')), M, (W, H), flags=cv2.INTER_CUBIC,
+                          borderMode=cv2.BORDER_REFLECT_101).astype(np.float32)
+
+
+def street(f, im, gr):
+    """Natural at first; "your idea" sends a light red out of the bulb, over the same street."""
+    t = f / FPS
+    calm = grade_street(im, gr, 0.10)
+    if t < FLOOD[0]:
+        return calm
+    warm = grade_street(im, gr, 0.38) * 0.84
+    if t >= FLOOD[1]:
+        return warm
+    e = ease_io(ramp(t, *FLOOD)) ** 1.15
+    d = np.hypot(*np.meshgrid(np.arange(W) - BULB[0], np.arange(H) - BULB[1])).astype(np.float32)
+    a = sstep(-d, -(60 + 1950 * e) - 90, -(60 + 1950 * e) + 90)[..., None]
+    return calm + (warm - calm) * a
 
 
 def over(base, png):
@@ -627,14 +693,14 @@ def comp_frame(f):
     M = np.array([[s, 0, tx], [0, s, ty]], np.float32)
     im = cv2.imread(os.path.join(A.work, 'src', f'{i + 1:04d}.jpg'))
     al = cv2.imread(os.path.join(A.work, 'alpha', f'{i + 1:04d}.png'), 0)
-    im = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+    im = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101).astype(np.float32)
     al = cv2.warpAffine(al, M, (W, H), flags=cv2.INTER_CUBIC, borderValue=0).astype(np.float32) / 255
     al = sstep(al, 0.12, 0.92).astype(np.float32)
     d = os.path.join(A.work, 'layers')
     back = cv2.imread(os.path.join(d, f'b_{f:04d}.png'), cv2.IMREAD_UNCHANGED)
     front = cv2.imread(os.path.join(d, f'f_{f:04d}.png'), cv2.IMREAD_UNCHANGED)
-    fine, coarse = noise(1000 + f, 1.0), noise(5000 + f // 3, 2.2)
-    base = grade_street(im, coarse) if k <= 1 else np.full((H, W, 3), 255, np.float32)
+    fine = noise(1000 + f, 1.0)
+    base = street(f, im if k <= 1 else plate(f), fine) if f / FPS < WIDE[1] else np.full((H, W, 3), 255, np.float32)
     c = over(base, back)
     if k >= 2:                                 # the cut-out gets a paper edge
         e = cv2.GaussianBlur(cv2.dilate(al, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23))), (0, 0), 1.6)
@@ -894,6 +960,8 @@ def main():
         if 'layers' in steps:
             write_layers(fr)
         if 'comp' in steps:
+            cv2.setNumThreads(1)               # opencv threads and the fork below do not mix
+            make_plate()
             comp(fr)
     if 'mux' in steps:
         mux()

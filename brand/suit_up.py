@@ -7,7 +7,8 @@ clothes (and the neck below the beard, for the shirt collar) are repainted, on t
   still  a few tries on one frame: pick one with --pick, it becomes ref.png, the suit every shot copies
   gen    each shot at 15 fps in a 480 x 656 window round the person (Wan2.1-VACE 1.3B, 4 steps with the rCM LoRA)
   clean  if need be: scratches off the painted cloth (--clean x:y:radius)
-  apply  the windows in between (RIFE), laid over the clip with soft seams -> OUT/src
+  apply  the windows in between (RIFE), laid over the clip with soft seams -> OUT/src (a leftover of a painted hand
+         in a single frame goes with --touch frame:x:y:radius)
   matte  new mattes for the new frames (Robust Video Matting) -> OUT/alpha
 
 Then the reel as usual, on the new work folder:  make_menu_reel.py --work OUT --tie ...
@@ -226,7 +227,11 @@ def lay(i, win, reach=5, soft=2.2):
         b, n, r = cv2.split(cv2.GaussianBlur(g, (0, 0), 1.0))
         dh, al = far(hand), rd('alpha', i, 0).astype(np.float32)
         body = cv2.erode((al > 120).astype(np.uint8), ell(2)) > 0
-        tie = cv2.morphologyEx(((r - n > 0.6 * r) & (r > 60)).astype(np.uint8), cv2.MORPH_OPEN, ell(3))
+        _, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(((r - n > 0.6 * r) & (r > 60) & body).astype(np.uint8), cv2.MORPH_OPEN, ell(3)))
+        tie = ((lab > 0) & (st[lab, 4] > 0.08 * st[1:, 4].max(initial=0))).astype(np.uint8)
+        whole = np.zeros_like(tie)                                                               # with what a hand hides of it
+        if tie.any():
+            cv2.fillConvexPoly(whole, cv2.convexHull(cv2.findNonZero(tie)), 1)
         white = ((np.minimum(b, r) > 105) & (r - b < 0.06 * r) & (m > 0) & body).astype(np.uint8)
         _, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(white, cv2.MORPH_OPEN, ell(1)))
         shirt = np.isin(lab, np.setdiff1d(np.unique(lab[far(tie) < 14]), [0]))
@@ -234,7 +239,8 @@ def lay(i, win, reach=5, soft=2.2):
         # skin the model has painted: what joins hand and cuff is the wrist, the rest goes. (r - g) / r: skin 0.18 to 0.48,
         # yellow brick 0.02 to 0.13, tie 0.6 and up
         own = (r - n > 0.17 * r) & (r - n < 0.5 * r) & (r - b > 0.16 * r) & (n - b < 0.15 * r) & (r > 45) & (hand == 0)
-        own &= (far(tie) > 4) & (far(skin) > 12) & (dh < 90) & (cv2.GaussianBlur(np.abs(g - im).max(2), (0, 0), 2) > 18)
+        pink = (far(tie) <= 4) & (far(shirt) <= 6)                                              # red runs into white there
+        own &= ~pink & (far(skin) > 12) & (dh < 90) & (cv2.GaussianBlur(np.abs(g - im).max(2), (0, 0), 2) > 18)
         own = cv2.morphologyEx(own.astype(np.uint8), cv2.MORPH_OPEN, ell(1))
         _, lab, st, _ = cv2.connectedComponentsWithStats(own)
         own *= np.isin(lab, np.unique(lab[dh < 14])) | (st[lab, 4] > 700)                        # not a button
@@ -242,12 +248,22 @@ def lay(i, win, reach=5, soft=2.2):
         wrist = cv2.morphologyEx(own * (dc + dh < (dc + dh).min() + 48).astype(np.uint8), cv2.MORPH_OPEN, ell(2))
         _, lab = cv2.connectedComponents(wrist)
         wrist *= np.isin(lab, np.intersect1d(np.unique(lab[dh < 6]), np.unique(lab[dc < 6]))).astype(np.uint8)
-        off = (far(own * (1 - wrist)) < 13) | (dh < 5)
-        off &= (far(wrist) > 1.5) & (hand == 0) & ~shirt & (far(tie) > 3) & ~(cuff & (dh > 3))
-        cloth = (far(own | hand) > 13) & ~cuff & ~shirt & (far(tie) > 5) & (inside > 0.99)
+        rest = own * (1 - wrist)
+        do = far(rest)
+        off = (do < 6) | (far(cv2.morphologyEx(rest, cv2.MORPH_OPEN, ell(4))) < 13) | (dh < 5)     # a moving hand has a wide edge
+        off &= ~((tie > 0) & (np.minimum(do, dh) > 5))
+        spot = np.zeros_like(hand)
+        for x, y, q in (t[1:] for t in A.touch if t[0] == i):
+            cv2.circle(spot, (x, y), q, 1, -1)
+        off = (off & (far(wrist) > 1.5) & ~shirt & ~pink & ~(cuff & (dh > 3)) | (spot > 0)) & (hand == 0)
+        cloth = (far(own | hand) > 13) & ~cuff & ~shirt & (far(tie) > 5) & (far(spot) > 3) & (inside > 0.99)
+        fill = spread(g, cloth)
+        if tie.any():
+            e = cv2.GaussianBlur(whole.astype(np.float32), (0, 0), 1.2)[..., None]
+            fill = fill * (1 - e) + spread(g, (far(1 - tie) > 3) & (np.minimum(do, dh) > 8)) * e
         street = np.clip(1 - al / 60, 0, 1)[..., None]
         e = cv2.GaussianBlur(off.astype(np.float32), (0, 0), 2)[..., None]
-        g = g * (1 - e) + (spread(g, cloth) * (1 - street) + im * street) * e
+        g = g * (1 - e) + (fill * (1 - street) + im * street) * e
         # the filmed hand keeps its own soft edge: what shines through it becomes the new cloth instead of the old
         dn, sizes = far(1 - hand), (14, 5, 2)
         old, flesh = spread(im, (dh > 7) & (dh < 22), sizes), spread(im, dn > 4, sizes)
@@ -461,8 +477,9 @@ def apply():
             with torch.no_grad(), torch.autocast('cpu', dtype=torch.bfloat16):
                 q = net(ten(win[i]), ten(win[i + 2]))[2]
             win[i + 1] = (q[0, :, :h, :w].float().clamp(0, 1).permute(1, 2, 0).numpy()[:, :, ::-1] * 255).round().astype(np.uint8)
-        for i, q in win.items():
-            cv2.imwrite(os.path.join(A.out, 'src', f'{i:04d}.jpg'), lay(i, q), [cv2.IMWRITE_JPEG_QUALITY, 98])
+        for i in A.only or win:
+            if i in win:
+                cv2.imwrite(os.path.join(A.out, 'src', f'{i:04d}.jpg'), lay(i, win[i]), [cv2.IMWRITE_JPEG_QUALITY, 98])
         say(f'shot {k} laid over')
 
 
@@ -506,6 +523,9 @@ def main():
     ap.add_argument('--pick', type=int)
     ap.add_argument('--clean', type=lambda s: [[int(v) for v in q.split(':')] for q in s.split(',')], default=[],
                     help='with --pick or --step clean: scratches to take off, x:y:radius,... in window pixels')
+    ap.add_argument('--touch', type=lambda s: [[int(v) for v in q.split(':')] for q in s.split(',')], default=[],
+                    help='apply: leftovers of a painted hand to rub out, clip frame:x:y:radius,...')
+    ap.add_argument('--only', type=lambda s: [int(x) for x in s.split(',')], help='apply: only these clip frames')
     ap.add_argument('--seed', type=int, default=1)
     A = ap.parse_args()
     T = importlib.import_module(A.reel)
